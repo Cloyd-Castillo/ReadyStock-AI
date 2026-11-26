@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'screens/inventory_screen.dart';
 
 void main() {
   runApp(const ReadyStockApp());
@@ -62,17 +62,19 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: selectedIndex == 0
-          ? const DashboardScreen()
-          : Center(
-              child: Text(
-                pageTitles[selectedIndex],
-                style: const TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.navy,
-                ),
+    ? const DashboardScreen()
+    : selectedIndex == 1
+        ? const InventoryScreen()
+        : Center(
+            child: Text(
+              pageTitles[selectedIndex],
+              style: const TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+                color: AppColors.navy,
               ),
             ),
+          ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppColors.white,
@@ -433,7 +435,7 @@ class InventoryOverview extends StatelessWidget {
                   icon: Icons.warning,
                   value: '5',
                   label: 'Low Stock',
-                  color: AppColors.red,
+                  color: Color.fromARGB(255, 255, 95, 21),
                 ),
                 StatItem(
                   icon: Icons.cancel,
