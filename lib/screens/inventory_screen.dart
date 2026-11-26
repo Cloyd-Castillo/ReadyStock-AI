@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'add_supply_screen.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
@@ -216,9 +216,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
       // ADD SUPPLY BUTTON
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Add Supply screen coming next!'),
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const AddSupplyScreen(),
             ),
           );
         },
