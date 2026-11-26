@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'screens/inventory_screen.dart';
+import 'screens/usage_history_screen.dart';
 
 void main() {
   runApp(const ReadyStockApp());
@@ -65,16 +66,11 @@ class _MainScreenState extends State<MainScreen> {
     ? const DashboardScreen()
     : selectedIndex == 1
         ? const InventoryScreen()
-        : Center(
-            child: Text(
-              pageTitles[selectedIndex],
-              style: const TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.bold,
-                color: AppColors.navy,
+        : selectedIndex == 2
+            ? const UsageHistoryScreen()
+            : Center(
+                child: Text(pageTitles[selectedIndex]),
               ),
-            ),
-          ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppColors.white,
