@@ -1,22 +1,23 @@
-<<<<<<< HEAD
-# ready_stock
+ <div align="center">
 
-A new Flutter project.
+# ReadyStock
+
+<sub>An Offline Disaster Supply and Household Inventory Management Application</sub>
+
+</div>
+
+## Overview
+
+> An offline mobile application that helps families manage and monitor their emergency supplies before and during disasters.
+
+ReadyStock allows families to organize their emergency supplies, monitor available stock quantities, and track supply usage without manually counting each item. It provides an accessible way to view inventory records and transaction history, helping households stay informed about their available resources and better prepared for unexpected disaster situations.
 
 ## Getting Started
 
-This project is a starting point for a Flutter application.
+This project is a Flutter application.
 
-A few resources to get you started if this is your first Flutter project:
+For more information and guidance on Flutter development, you can explore the following resources:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-=======
-# ReadyStock
-An offline mobile application that helps families manage an monitor their emergency supplies before and during disasters.
->>>>>>> origin/main
+> - [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
+> - [Write Your First Flutter App](https://docs.flutter.dev/get-started/codelab)
+> - [Flutter Learning Resources](https://docs.flutter.dev/reference/learning-resources)
