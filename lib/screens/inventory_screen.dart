@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'add_supply_screen.dart';
+import 'item_details_screen.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
@@ -252,77 +253,95 @@ class SupplyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 15),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: const Color(0xFFD9EDF3),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          // SUPPLY ICON
-          Container(
-            height: 65,
-            width: 65,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Icon(
-              icon,
-              color: const Color(0xFF122F50),
-              size: 35,
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ItemDetailsScreen(
+              name: name,
+              quantity: quantity,
+              expiry: expiry,
+              priority: priority,
+              icon: icon,
+              priorityColor: priorityColor,
             ),
           ),
-
-          const SizedBox(width: 15),
-
-          // SUPPLY DETAILS
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF122F50),
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  '$quantity | $expiry',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Colors.black87,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // PRIORITY LABEL
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 6,
-            ),
-            decoration: BoxDecoration(
-              color: priorityColor,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              priority,
-              style: const TextStyle(
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 15),
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: const Color(0xFFD9EDF3),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            // SUPPLY ICON
+            Container(
+              height: 65,
+              width: 65,
+              decoration: BoxDecoration(
                 color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Icon(
+                icon,
+                color: const Color(0xFF122F50),
+                size: 35,
               ),
             ),
-          ),
-        ],
+
+            const SizedBox(width: 15),
+
+            // SUPPLY DETAILS
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF122F50),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    '$quantity | $expiry',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // PRIORITY LABEL
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: priorityColor,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                priority,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
