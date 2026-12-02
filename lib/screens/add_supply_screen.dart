@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../api/api_service.dart';
+import '../models/models.dart';
+import '../utils/format.dart';
+import '../utils/ui_helpers.dart';
+
+/// Creates a supply, or edits one when [supply] is provided.
 class AddSupplyScreen extends StatefulWidget {
-  const AddSupplyScreen({super.key});
+  final Supply? supply;
+
+  const AddSupplyScreen({super.key, this.supply});
 
   @override
   State<AddSupplyScreen> createState() => _AddSupplyScreenState();
@@ -10,21 +18,19 @@ class AddSupplyScreen extends StatefulWidget {
 class _AddSupplyScreenState extends State<AddSupplyScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController nameController = TextEditingController();
-  final TextEditingController quantityController =
-      TextEditingController(text: '2');
-  final TextEditingController minStockController =
-      TextEditingController();
-  final TextEditingController notesController =
-      TextEditingController();
+  late final TextEditingController nameController;
+  late final TextEditingController quantityController;
+  late final TextEditingController minStockController;
+  late final TextEditingController notesController;
 
-  String selectedCategory = 'Disaster Kit';
-  String selectedUnit = 'Supply';
-  String selectedPriority = 'Essential';
+  late String selectedCategory;
+  late String selectedUnit;
+  late String selectedPriority;
   DateTime? selectedDate;
+  bool saving = false;
 
-  final Color navy = const Color(0xFF122F50);
-  final Color lightBlue = const Color(0xFFD9EDF3);
+  final Color navy = kNavy;
+  final Color lightBlue = kCardBlue;
 
   final List<String> categories = [
     'Disaster Kit',
@@ -45,11 +51,32 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
     'Sacks',
   ];
 
+  bool get isEditing => widget.supply != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.supply;
+    nameController = TextEditingController(text: s?.name ?? '');
+    quantityController = TextEditingController(text: '${s?.quantity ?? 2}');
+    minStockController = TextEditingController(
+      text: s?.minStock == null ? '' : '${s!.minStock}',
+    );
+    notesController = TextEditingController(text: s?.notes ?? '');
+    selectedCategory = s?.category ?? 'Disaster Kit';
+    selectedUnit = s?.unit ?? 'Supply';
+    selectedPriority = s?.priority ?? 'Essential';
+    selectedDate = parseApiDate(s?.expiryDate);
+  }
+
   Future<void> chooseDate() async {
-    final DateTime? picked = await showDatePicker(
+    final now = DateTime.now();
+    final initial = selectedDate ?? now;
+    final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2020),
+      initialDate: initial,
+      // Allow already-expired dates so existing items can be edited.
+      firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
 
@@ -60,17 +87,35 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
     }
   }
 
-  void saveItem() {
-    if (_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Supply details completed! Backend saving is not connected yet.',
-          ),
-        ),
-      );
+  Future<void> saveItem() async {
+    if (saving || !_formKey.currentState!.validate()) return;
 
-      Navigator.pop(context);
+    final minText = minStockController.text.trim();
+    final body = <String, dynamic>{
+      'name': nameController.text.trim(),
+      'category': selectedCategory,
+      'quantity': int.parse(quantityController.text.trim()),
+      'unit': selectedUnit,
+      'priority': selectedPriority,
+      'min_stock': minText.isEmpty ? null : int.parse(minText),
+      'expiry_date': selectedDate == null ? null : toApiDate(selectedDate!),
+      'notes': notesController.text.trim(),
+    };
+
+    setState(() => saving = true);
+    try {
+      if (isEditing) {
+        await ApiService.instance.updateSupply(widget.supply!.id, body);
+      } else {
+        await ApiService.instance.createSupply(body);
+      }
+      if (!mounted) return;
+      showMessage(context, isEditing ? 'Supply updated.' : 'Supply added.');
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => saving = false);
+      showMessage(context, e.message);
     }
   }
 
@@ -91,12 +136,9 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
         backgroundColor: navy,
         foregroundColor: Colors.white,
         centerTitle: true,
-        title: const Text(
-          'Add Supply',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-          ),
+        title: Text(
+          isEditing ? 'Edit Supply' : 'Add Supply',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
         ),
       ),
 
@@ -117,6 +159,9 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                     if (value == null || value.trim().isEmpty) {
                       return 'Please enter an item name.';
                     }
+                    if (value.trim().length > 100) {
+                      return 'Name must be at most 100 characters.';
+                    }
                     return null;
                   },
                 ),
@@ -126,7 +171,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                 // CATEGORY
                 fieldLabel('Category'),
                 DropdownButtonFormField<String>(
-                initialValue: selectedCategory,
+                  initialValue: selectedCategory,
                   decoration: inputDecoration(null),
                   items: categories.map((category) {
                     return DropdownMenuItem(
@@ -159,9 +204,15 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                             keyboardType: TextInputType.number,
                             decoration: inputDecoration('2'),
                             validator: (value) {
-                              final quantity = int.tryParse(value ?? '');
-                              if (quantity == null || quantity <= 0) {
-                                return 'Enter a valid quantity.';
+                              final quantity = int.tryParse(
+                                (value ?? '').trim(),
+                              );
+                              // New items need at least 1; existing items may be set to 0.
+                              final min = isEditing ? 0 : 1;
+                              if (quantity == null ||
+                                  quantity < min ||
+                                  quantity > 1000000) {
+                                return 'Enter a whole number from $min to 1000000.';
                               }
                               return null;
                             },
@@ -206,13 +257,10 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                 fieldLabel('Priority Label'),
                 Wrap(
                   spacing: 8,
-                  children: [
-                    'Essential',
-                    'Important',
-                    'Others',
-                  ].map((priority) {
-                    final isSelected =
-                        selectedPriority == priority;
+                  children: ['Essential', 'Important', 'Others'].map((
+                    priority,
+                  ) {
+                    final isSelected = selectedPriority == priority;
 
                     return ChoiceChip(
                       label: Text(priority),
@@ -253,6 +301,15 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                             controller: minStockController,
                             keyboardType: TextInputType.number,
                             decoration: inputDecoration('e.g. 5'),
+                            validator: (value) {
+                              final text = (value ?? '').trim();
+                              if (text.isEmpty) return null;
+                              final n = int.tryParse(text);
+                              if (n == null || n < 0 || n > 1000000) {
+                                return 'Enter a whole number.';
+                              }
+                              return null;
+                            },
                           ),
                         ],
                       ),
@@ -275,16 +332,20 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                                     child: Text(
                                       selectedDate == null
                                           ? 'Select Date'
-                                          : '${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}',
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                      ),
+                                          : toDisplayDate(selectedDate!),
+                                      style: const TextStyle(fontSize: 13),
                                     ),
                                   ),
-                                  const Icon(
-                                    Icons.calendar_month,
-                                    size: 20,
-                                  ),
+                                  if (selectedDate != null)
+                                    GestureDetector(
+                                      onTap: () =>
+                                          setState(() => selectedDate = null),
+                                      child: const Padding(
+                                        padding: EdgeInsets.only(right: 6),
+                                        child: Icon(Icons.close, size: 18),
+                                      ),
+                                    ),
+                                  const Icon(Icons.calendar_month, size: 20),
                                 ],
                               ),
                             ),
@@ -302,9 +363,8 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                 TextFormField(
                   controller: notesController,
                   maxLines: 3,
-                  decoration: inputDecoration(
-                    'Enter additional notes...',
-                  ),
+                  maxLength: 1000,
+                  decoration: inputDecoration('Enter additional notes...'),
                 ),
 
                 const SizedBox(height: 30),
@@ -314,7 +374,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                   width: double.infinity,
                   height: 55,
                   child: ElevatedButton(
-                    onPressed: saveItem,
+                    onPressed: saving ? null : saveItem,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: navy,
                       foregroundColor: Colors.white,
@@ -322,13 +382,22 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                         borderRadius: BorderRadius.circular(15),
                       ),
                     ),
-                    child: const Text(
-                      'Save Item',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    child: saving
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            isEditing ? 'Save Changes' : 'Save Item',
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ),
 
@@ -360,26 +429,18 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
       hintText: hint,
       filled: true,
       fillColor: const Color(0xFFF2F6F8),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 15,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(
-          color: Colors.grey.shade300,
-        ),
+        borderSide: BorderSide(color: Colors.grey.shade300),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Color(0xFF122F50),
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: Color(0xFF122F50), width: 1.5),
       ),
     );
   }

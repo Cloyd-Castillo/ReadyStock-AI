@@ -1,30 +1,65 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:ready_stock/api/api_service.dart';
 import 'package:ready_stock/main.dart';
 
+/// Fresh, empty in-memory store for each test (no phone storage needed).
+LocalStore _freshStore() {
+  final store = LocalStore(MemoryStorage());
+  ApiService.instance = store;
+  return store;
+}
+
+Future<void> _addWater(LocalStore store) async {
+  final water = await store.createSupply({
+    'name': 'Drinking Water',
+    'category': 'Food',
+    'quantity': 5,
+    'unit': 'Packs',
+    'priority': 'Essential',
+    'min_stock': 2,
+    'expiry_date': '2099-01-15',
+  });
+  await store.deductStock(water.id, 4); // 1 left -> low stock
+}
+
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('dashboard shows numbers from stored data', (tester) async {
+    final store = _freshStore();
+    await _addWater(store);
+
     await tester.pumpWidget(const ReadyStockApp());
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('0/1 Ready!'), findsOneWidget);
+    expect(find.text('Drinking Water is running low!'), findsOneWidget);
+    expect(find.text('Used 4 Packs of Drinking Water'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('inventory lists stored supplies', (tester) async {
+    final store = _freshStore();
+    await _addWater(store);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.pumpWidget(const ReadyStockApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('nav-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Drinking Water'), findsOneWidget);
+    expect(find.text('1 Packs | Exp: Jan 2099'), findsOneWidget);
+    expect(find.text('Low Stock'), findsOneWidget);
+  });
+
+  testWidgets('empty inventory shows a hint', (tester) async {
+    _freshStore();
+
+    await tester.pumpWidget(const ReadyStockApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('nav-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No supplies yet. Tap + to add one.'), findsOneWidget);
   });
 }

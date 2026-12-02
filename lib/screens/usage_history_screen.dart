@@ -1,54 +1,91 @@
-
 import 'package:flutter/material.dart';
 
-class UsageHistoryScreen extends StatelessWidget {
+import '../api/api_service.dart';
+import '../models/models.dart';
+import '../utils/format.dart';
+import '../utils/ui_helpers.dart';
+
+class UsageHistoryScreen extends StatefulWidget {
   const UsageHistoryScreen({super.key});
 
-  final List<Map<String, dynamic>> history = const [
-    {
-      'title': 'Added 2 packs of Noodles',
-      'date': 'Aug 08, 2026 | 8:30 PM',
-      'type': 'added',
-    },
-    {
-      'title': 'Used 2 Bottles of Water',
-      'date': 'Sept 05, 2026 | 12:45 PM',
-      'type': 'used',
-    },
-    {
-      'title': 'Added 1 Sack of Rice',
-      'date': 'Oct 23, 2026 | 10:00 AM',
-      'type': 'added',
-    },
-    {
-      'title': 'Used 1 Battery',
-      'date': 'Nov 03, 2026 | 7:30 AM',
-      'type': 'used',
-    },
-  ];
+  @override
+  State<UsageHistoryScreen> createState() => _UsageHistoryScreenState();
+}
+
+class _UsageHistoryScreenState extends State<UsageHistoryScreen> {
+  List<HistoryEntry> history = [];
+  bool loading = true;
+  String? error;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5FAFC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF122F50),
-        foregroundColor: Colors.white,
-        title: const Text('Usage History'),
-        centerTitle: true,
-      ),
-      body: ListView.builder(
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load({bool showSpinner = true}) async {
+    if (showSpinner) {
+      setState(() {
+        loading = true;
+        error = null;
+      });
+    }
+    try {
+      final result = await ApiService.instance.listHistory();
+      if (!mounted) return;
+      setState(() {
+        history = result;
+        loading = false;
+        error = null;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        error = e.message;
+      });
+    }
+  }
+
+  Widget _buildBody() {
+    if (loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (error != null) {
+      return ErrorView(message: error!, onRetry: _load);
+    }
+    if (history.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => _load(showSpinner: false),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 120),
+            Center(
+              child: Text(
+                'No usage history yet.',
+                style: TextStyle(fontSize: 16, color: Colors.black54),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => _load(showSpinner: false),
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(20),
         itemCount: history.length,
         itemBuilder: (context, index) {
           final item = history[index];
-          final isAdded = item['type'] == 'added';
 
           return Container(
             margin: const EdgeInsets.only(bottom: 15),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFD9EDF3),
+              color: kCardBlue,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
@@ -61,12 +98,8 @@ class UsageHistoryScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
-                    isAdded
-                        ? Icons.add_circle
-                        : Icons.remove_circle,
-                    color: isAdded
-                        ? const Color(0xFF27B987)
-                        : const Color(0xFFD83F3F),
+                    item.isAdded ? Icons.add_circle : Icons.remove_circle,
+                    color: item.isAdded ? kGreen : kRed,
                     size: 30,
                   ),
                 ),
@@ -76,16 +109,16 @@ class UsageHistoryScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item['title'],
+                        item.title,
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF122F50),
+                          color: kNavy,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        item['date'],
+                        formatTimestamp(item.createdAt),
                         style: const TextStyle(
                           fontSize: 12,
                           color: Colors.black54,
@@ -99,6 +132,20 @@ class UsageHistoryScreen extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5FAFC),
+      appBar: AppBar(
+        backgroundColor: kNavy,
+        foregroundColor: Colors.white,
+        title: const Text('Usage History'),
+        centerTitle: true,
+      ),
+      body: _buildBody(),
     );
   }
 }

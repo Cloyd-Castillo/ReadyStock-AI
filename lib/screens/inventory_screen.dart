@@ -1,4 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../api/api_service.dart';
+import '../models/models.dart';
+import '../utils/ui_helpers.dart';
 import 'add_supply_screen.dart';
 import 'item_details_screen.dart';
 
@@ -10,115 +16,149 @@ class InventoryScreen extends StatefulWidget {
 }
 
 class _InventoryScreenState extends State<InventoryScreen> {
+  final TextEditingController searchController = TextEditingController();
+  Timer? _debounce;
+  int _requestId = 0; // used to ignore out-of-date responses
+
   int selectedCategory = 0;
 
-  final TextEditingController searchController =
-      TextEditingController();
-
+  // Must match LocalStore.categories (plus 'All').
   final List<String> categories = [
     'All',
+    'Disaster Kit',
     'Food',
     'Medical',
     'Tools',
     'Others',
   ];
 
-  final List<Map<String, String>> supplies = [
-    {
-      'name': 'Sack of rice',
-      'quantity': '3 Sacks',
-      'expiry': 'Exp: --',
-      'priority': 'Essential',
-      'category': 'Food',
-      'icon': 'rice',
-    },
-    {
-      'name': 'First Aid Kit',
-      'quantity': '2 Kits',
-      'expiry': 'Exp: --',
-      'priority': 'Important',
-      'category': 'Medical',
-      'icon': 'medical',
-    },
-    {
-      'name': 'Flashlight',
-      'quantity': '4 pcs',
-      'expiry': 'Exp: --',
-      'priority': 'Important',
-      'category': 'Tools',
-      'icon': 'tools',
-    },
-    {
-      'name': 'Drinking Water',
-      'quantity': '5 packs',
-      'expiry': 'Exp: Jan 2027',
-      'priority': 'Essential',
-      'category': 'Food',
-      'icon': 'water',
-    },
-  ];
+  List<Supply> supplies = [];
+  bool loading = true;
+  String? error;
 
-  IconData getSupplyIcon(String icon) {
-    switch (icon) {
-      case 'rice':
-        return Icons.rice_bowl;
-      case 'medical':
-        return Icons.medical_services;
-      case 'tools':
-        return Icons.flashlight_on;
-      case 'water':
-        return Icons.water_drop;
-      default:
-        return Icons.inventory_2;
-    }
-  }
-
-  Color getPriorityColor(String priority) {
-    switch (priority) {
-      case 'Essential':
-        return const Color(0xFF2E9B70);
-      case 'Important':
-        return const Color(0xFFE5A13A);
-      default:
-        return Colors.grey;
-    }
+  @override
+  void initState() {
+    super.initState();
+    _load();
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     searchController.dispose();
     super.dispose();
   }
 
+  Future<void> _load({bool showSpinner = true}) async {
+    final requestId = ++_requestId;
+    if (showSpinner) {
+      setState(() {
+        loading = true;
+        error = null;
+      });
+    }
+    try {
+      final result = await ApiService.instance.listSupplies(
+        search: searchController.text,
+        category: categories[selectedCategory],
+      );
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        supplies = result;
+        loading = false;
+        error = null;
+      });
+    } on ApiException catch (e) {
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        loading = false;
+        error = e.message;
+      });
+    }
+  }
+
+  void _onSearchChanged(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), _load);
+  }
+
+  Future<void> _openAdd() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const AddSupplyScreen()),
+    );
+    if (mounted) _load(showSpinner: false);
+  }
+
+  Future<void> _openDetails(Supply supply) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ItemDetailsScreen(supply: supply),
+      ),
+    );
+    if (mounted) _load(showSpinner: false);
+  }
+
+  Widget _buildBody() {
+    if (loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (error != null) {
+      return ErrorView(message: error!, onRetry: _load);
+    }
+
+    final hasFilter =
+        searchController.text.trim().isNotEmpty || selectedCategory != 0;
+
+    if (supplies.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => _load(showSpinner: false),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const SizedBox(height: 120),
+            Center(
+              child: Text(
+                hasFilter
+                    ? 'No supplies found.'
+                    : 'No supplies yet. Tap + to add one.',
+                style: const TextStyle(color: Colors.grey, fontSize: 16),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => _load(showSpinner: false),
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 90),
+        itemCount: supplies.length,
+        itemBuilder: (context, index) {
+          final supply = supplies[index];
+          return SupplyCard(supply: supply, onTap: () => _openDetails(supply));
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final filteredSupplies = supplies.where((supply) {
-      final matchesSearch = supply['name']!
-          .toLowerCase()
-          .contains(searchController.text.toLowerCase());
-
-      final matchesCategory = selectedCategory == 0 ||
-          supply['category'] == categories[selectedCategory];
-
-      return matchesSearch && matchesCategory;
-    }).toList();
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF122F50),
+        backgroundColor: kNavy,
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
         title: const Text(
           'Inventory',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 24,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24),
         ),
       ),
-
       body: Column(
         children: [
           // SEARCH BAR
@@ -126,9 +166,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 15),
             child: TextField(
               controller: searchController,
-              onChanged: (value) {
-                setState(() {});
-              },
+              onChanged: _onSearchChanged,
               decoration: InputDecoration(
                 hintText: 'Search supplies...',
                 prefixIcon: const Icon(Icons.search),
@@ -151,23 +189,19 @@ class _InventoryScreenState extends State<InventoryScreen> {
               itemCount: categories.length,
               itemBuilder: (context, index) {
                 final isSelected = selectedCategory == index;
-
                 return Padding(
                   padding: const EdgeInsets.only(right: 10),
                   child: ChoiceChip(
                     label: Text(categories[index]),
                     selected: isSelected,
-                    onSelected: (selected) {
-                      setState(() {
-                        selectedCategory = index;
-                      });
+                    onSelected: (_) {
+                      setState(() => selectedCategory = index);
+                      _load();
                     },
-                    selectedColor: const Color(0xFF122F50),
+                    selectedColor: kNavy,
                     backgroundColor: const Color(0xFFEAF2F7),
                     labelStyle: TextStyle(
-                      color: isSelected
-                          ? Colors.white
-                          : const Color(0xFF122F50),
+                      color: isSelected ? Colors.white : kNavy,
                       fontWeight: FontWeight.w600,
                     ),
                     showCheckmark: false,
@@ -180,51 +214,14 @@ class _InventoryScreenState extends State<InventoryScreen> {
           const SizedBox(height: 15),
 
           // INVENTORY LIST
-          Expanded(
-            child: filteredSupplies.isEmpty
-                ? const Center(
-                    child: Text(
-                      'No supplies found.',
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 16,
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                    ),
-                    itemCount: filteredSupplies.length,
-                    itemBuilder: (context, index) {
-                      final supply = filteredSupplies[index];
-
-                      return SupplyCard(
-                        name: supply['name']!,
-                        quantity: supply['quantity']!,
-                        expiry: supply['expiry']!,
-                        priority: supply['priority']!,
-                        icon: getSupplyIcon(supply['icon']!),
-                        priorityColor:
-                            getPriorityColor(supply['priority']!),
-                      );
-                    },
-                  ),
-          ),
+          Expanded(child: _buildBody()),
         ],
       ),
 
       // ADD SUPPLY BUTTON
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const AddSupplyScreen(),
-            ),
-          );
-        },
-        backgroundColor: const Color(0xFF122F50),
+        onPressed: _openAdd,
+        backgroundColor: kNavy,
         foregroundColor: Colors.white,
         child: const Icon(Icons.add),
       ),
@@ -234,47 +231,39 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
 // REUSABLE SUPPLY CARD
 class SupplyCard extends StatelessWidget {
-  final String name;
-  final String quantity;
-  final String expiry;
-  final String priority;
-  final IconData icon;
-  final Color priorityColor;
+  final Supply supply;
+  final VoidCallback onTap;
 
-  const SupplyCard({
-    super.key,
-    required this.name,
-    required this.quantity,
-    required this.expiry,
-    required this.priority,
-    required this.icon,
-    required this.priorityColor,
-  });
+  const SupplyCard({super.key, required this.supply, required this.onTap});
+
+  Widget _pill(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(20),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ItemDetailsScreen(
-              name: name,
-              quantity: quantity,
-              expiry: expiry,
-              priority: priority,
-              icon: icon,
-              priorityColor: priorityColor,
-            ),
-          ),
-        );
-      },
+      onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(bottom: 15),
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: const Color(0xFFD9EDF3),
+          color: kCardBlue,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
@@ -287,11 +276,7 @@ class SupplyCard extends StatelessWidget {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(15),
               ),
-              child: Icon(
-                icon,
-                color: const Color(0xFF122F50),
-                size: 35,
-              ),
+              child: Icon(supplyIcon(supply.icon), color: kNavy, size: 35),
             ),
 
             const SizedBox(width: 15),
@@ -302,43 +287,42 @@ class SupplyCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    name,
+                    supply.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF122F50),
+                      color: kNavy,
                     ),
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    '$quantity | $expiry',
-                    style: const TextStyle(
+                    '${supply.quantityLabel} | ${supply.expiryLabel}',
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Colors.black87,
+                      color: supply.isExpired ? kRed : Colors.black87,
+                      fontWeight: supply.isExpired
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                     ),
                   ),
                 ],
               ),
             ),
 
-            // PRIORITY LABEL
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: priorityColor,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                priority,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+            const SizedBox(width: 8),
+
+            // PRIORITY + STOCK STATUS
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                _pill(supply.priority, priorityColor(supply.priority)),
+                if (supply.status != 'available') ...[
+                  const SizedBox(height: 6),
+                  _pill(statusLabel(supply.status), statusColor(supply.status)),
+                ],
+              ],
             ),
           ],
         ),

@@ -1,23 +1,27 @@
- <div align="center">
-
 # ReadyStock
 
-<sub>An Offline Disaster Supply and Household Inventory Management Application</sub>
+Flutter app for tracking emergency supplies. Everything is stored **on the phone**
+(no server, no Node/npm needed). Works offline.
 
-</div>
+## Run
 
-## Overview
+    flutter pub get
+    flutter run                 # pick your emulator or a USB-connected phone
 
-> An offline mobile application that helps families manage and monitor their emergency supplies before and during disasters.
+## Build an APK to install on any Android phone
 
-ReadyStock allows families to organize their emergency supplies, monitor available stock quantities, and track supply usage without manually counting each item. It provides an accessible way to view inventory records and transaction history, helping households stay informed about their available resources and better prepared for unexpected disaster situations.
+    flutter build apk --release
 
-## Getting Started
+The file is at `build/app/outputs/flutter-apk/app-release.apk`. Copy it to the
+phone and open it (allow "install from unknown sources" when asked).
 
-This project is a Flutter application.
+## Notes
 
-For more information and guidance on Flutter development, you can explore the following resources:
+- Data is saved per device. Uninstalling the app deletes it, and phones do not
+  share data with each other. Settings > Back Up copies a JSON export to the clipboard.
+- All logic (stock status, low/out/expiry notifications, history, dashboard numbers)
+  is in `lib/data/store.dart`. The screens call it through `ApiService.instance`.
 
-> - [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-> - [Write Your First Flutter App](https://docs.flutter.dev/get-started/codelab)
-> - [Flutter Learning Resources](https://docs.flutter.dev/reference/learning-resources)
+## Tests
+
+    flutter test
