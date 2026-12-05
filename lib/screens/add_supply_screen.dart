@@ -22,6 +22,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
   late final TextEditingController quantityController;
   late final TextEditingController minStockController;
   late final TextEditingController notesController;
+  late final TextEditingController dailyNeedController;
 
   late String selectedCategory;
   late String selectedUnit;
@@ -63,6 +64,11 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
       text: s?.minStock == null ? '' : '${s!.minStock}',
     );
     notesController = TextEditingController(text: s?.notes ?? '');
+    dailyNeedController = TextEditingController(
+      text: s?.perPersonDaily == null
+          ? ''
+          : '${s!.perPersonDaily}'.replaceFirst(RegExp(r'\.0$'), ''),
+    );
     selectedCategory = s?.category ?? 'Disaster Kit';
     selectedUnit = s?.unit ?? 'Supply';
     selectedPriority = s?.priority ?? 'Essential';
@@ -91,6 +97,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
     if (saving || !_formKey.currentState!.validate()) return;
 
     final minText = minStockController.text.trim();
+    final dailyNeedText = dailyNeedController.text.trim();
     final body = <String, dynamic>{
       'name': nameController.text.trim(),
       'category': selectedCategory,
@@ -100,6 +107,9 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
       'min_stock': minText.isEmpty ? null : int.parse(minText),
       'expiry_date': selectedDate == null ? null : toApiDate(selectedDate!),
       'notes': notesController.text.trim(),
+      'per_person_daily': dailyNeedText.isEmpty
+          ? null
+          : double.parse(dailyNeedText),
     };
 
     setState(() => saving = true);
@@ -125,6 +135,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
     quantityController.dispose();
     minStockController.dispose();
     notesController.dispose();
+    dailyNeedController.dispose();
     super.dispose();
   }
 
@@ -354,6 +365,34 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                       ),
                     ),
                   ],
+                ),
+
+                const SizedBox(height: 20),
+
+                // DAILY NEED PER PERSON (feeds the readiness score)
+                fieldLabel('Daily Need per Person (opt.)'),
+                TextFormField(
+                  key: const ValueKey('daily-need-field'),
+                  controller: dailyNeedController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: inputDecoration('e.g. 2').copyWith(
+                    suffixText: '$selectedUnit / person / day',
+                    helperText:
+                        'How much one person uses in a day. '
+                        'Used for your readiness score.',
+                    helperMaxLines: 2,
+                  ),
+                  validator: (value) {
+                    final text = (value ?? '').trim();
+                    if (text.isEmpty) return null;
+                    final n = double.tryParse(text);
+                    if (n == null || !n.isFinite || n <= 0 || n > 1000) {
+                      return 'Enter a number above 0 and at most 1000.';
+                    }
+                    return null;
+                  },
                 ),
 
                 const SizedBox(height: 20),

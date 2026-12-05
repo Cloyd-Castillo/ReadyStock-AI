@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_service.dart';
 import '../models/models.dart';
+import '../utils/insight_text.dart';
 import '../utils/ui_helpers.dart';
 import 'add_supply_screen.dart';
 
@@ -16,12 +17,58 @@ class ItemDetailsScreen extends StatefulWidget {
 
 class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   late Supply supply;
+  ItemInsight? insight;
   bool busy = false;
 
   @override
   void initState() {
     super.initState();
     supply = widget.supply;
+    _loadInsight();
+  }
+
+  /// Forecast numbers are extra information: if they fail to load, the rest
+  /// of the screen still works.
+  Future<void> _loadInsight() async {
+    try {
+      final result = await ApiService.instance.getItemInsight(supply.id);
+      if (mounted) setState(() => insight = result);
+    } on ApiException {
+      if (mounted) setState(() => insight = null);
+    }
+  }
+
+  /// Asks before a deduction much larger or smaller than usual (it may be a
+  /// typo). Returns true to go ahead.
+  Future<bool> _confirmUnusual(int amount) async {
+    bool unusual;
+    try {
+      unusual = await ApiService.instance.isUnusualDeduction(supply.id, amount);
+    } on ApiException {
+      return true; // Never block a deduction because the check failed.
+    }
+    if (!unusual || !mounted) return true;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Unusual amount'),
+        content: Text(
+          'Deducting $amount ${supply.unit} is much different from your usual '
+          'use of ${supply.name}. Continue?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
   }
 
   Future<int?> _askAmount(String title) {
@@ -73,6 +120,8 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     if (busy) return;
     final amount = await _askAmount(add ? 'Add Stock' : 'Deduct Stock');
     if (amount == null || !mounted) return;
+    if (!add && !await _confirmUnusual(amount)) return;
+    if (!mounted) return;
 
     setState(() => busy = true);
     try {
@@ -84,6 +133,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         supply = updated;
         busy = false;
       });
+      _loadInsight();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => busy = false);
@@ -100,6 +150,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     try {
       final fresh = await ApiService.instance.getSupply(supply.id);
       if (mounted) setState(() => supply = fresh);
+      _loadInsight();
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message);
     }
@@ -207,6 +258,11 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                         statusLabel(supply.status),
                         statusColor(supply.status),
                       ),
+                      if (insight?.forecastLow == true)
+                        _statusLabel(
+                          'Running Out Soon',
+                          const Color(0xFFFF5F15),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -239,6 +295,13 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                   : '${supply.minStock} ${supply.unit}',
             ),
             _infoCard('Expiration Date', expiryText),
+            if (supply.perPersonDaily != null)
+              _infoCard(
+                'Daily Need per Person',
+                '${formatAmount(supply.perPersonDaily!)} ${supply.unit}',
+              ),
+
+            if (insight != null) ..._buildForecast(insight!),
 
             const SizedBox(height: 25),
 
@@ -314,6 +377,50 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildForecast(ItemInsight insight) {
+    return [
+      const SizedBox(height: 15),
+      const Text(
+        'Usage Forecast',
+        style: TextStyle(
+          fontSize: 19,
+          fontWeight: FontWeight.bold,
+          color: kNavy,
+        ),
+      ),
+      const SizedBox(height: 12),
+      _infoCard('Average Use', dailyUsageText(insight.dailyUsage, supply.unit)),
+      _infoCard(
+        'Days Left',
+        supply.quantity <= 0 ? 'Out of stock' : daysLeftText(insight.daysLeft),
+      ),
+      if (insight.wasteFlag)
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF4E0),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: const Color(0xFFE5A13A)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.recycling, color: Color(0xFFE5A13A)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'About ${insight.wasteRisk.ceil()} ${supply.unit} may expire '
+                  'before they are used. Use or donate them first.',
+                  style: const TextStyle(color: kNavy),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
   }
 
   Widget _statusLabel(String text, Color color) {

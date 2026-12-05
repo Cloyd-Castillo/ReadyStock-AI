@@ -17,6 +17,9 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool notificationsEnabled = true;
   String selectedLanguage = 'English';
+  int householdSize = 4;
+  int targetDays = 3;
+  bool disasterMode = false;
   bool loading = true;
   String? error;
 
@@ -50,11 +53,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _apply(AppSettings settings) {
     notificationsEnabled = settings.notificationsEnabled;
     selectedLanguage = settings.language;
+    householdSize = settings.householdSize;
+    targetDays = settings.targetDays;
+    disasterMode = settings.disasterMode;
   }
 
   Future<void> _save(Map<String, dynamic> patch) async {
     final previousNotifications = notificationsEnabled;
     final previousLanguage = selectedLanguage;
+    final previousHousehold = householdSize;
+    final previousTargetDays = targetDays;
+    final previousDisasterMode = disasterMode;
     try {
       final settings = await ApiService.instance.updateSettings(patch);
       if (!mounted) return;
@@ -65,9 +74,91 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() {
         notificationsEnabled = previousNotifications;
         selectedLanguage = previousLanguage;
+        householdSize = previousHousehold;
+        targetDays = previousTargetDays;
+        disasterMode = previousDisasterMode;
       });
       showMessage(context, e.message);
     }
+  }
+
+  /// Asks for a whole number from [min] to [max]; null when cancelled.
+  Future<int?> _askNumber({
+    required String title,
+    required String label,
+    required int current,
+    required int min,
+    required int max,
+  }) {
+    final controller = TextEditingController(text: '$current');
+    return showDialog<int>(
+      context: context,
+      builder: (dialogContext) {
+        String? errorText;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            void submit() {
+              final value = int.tryParse(controller.text.trim());
+              if (value == null || value < min || value > max) {
+                setDialogState(
+                  () => errorText = 'Enter a whole number from $min to $max.',
+                );
+                return;
+              }
+              Navigator.pop(dialogContext, value);
+            }
+
+            return AlertDialog(
+              title: Text(title),
+              content: TextField(
+                key: const ValueKey('number-input'),
+                controller: controller,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: label,
+                  errorText: errorText,
+                ),
+                onSubmitted: (_) => submit(),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                TextButton(onPressed: submit, child: const Text('OK')),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _editHouseholdSize() async {
+    final value = await _askNumber(
+      title: 'Household Size',
+      label: 'Number of people',
+      current: householdSize,
+      min: 1,
+      max: 50,
+    );
+    if (value == null || !mounted) return;
+    setState(() => householdSize = value);
+    _save({'household_size': value});
+  }
+
+  Future<void> _editTargetDays() async {
+    final value = await _askNumber(
+      title: 'Days to Prepare For',
+      label: 'Number of days',
+      current: targetDays,
+      min: 1,
+      max: 30,
+    );
+    if (value == null || !mounted) return;
+    setState(() => targetDays = value);
+    _save({'target_days': value});
   }
 
   @override
@@ -92,6 +183,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        // HOUSEHOLD (used by the readiness score and forecasts)
+        _sectionTitle('Household'),
+        _settingsCard(
+          key: const ValueKey('setting-household-size'),
+          icon: Icons.people_outline,
+          title: 'Household Size',
+          subtitle: householdSize == 1 ? '1 person' : '$householdSize people',
+          trailing: const Icon(Icons.chevron_right, color: kNavy),
+          onTap: _editHouseholdSize,
+        ),
+        _settingsCard(
+          key: const ValueKey('setting-target-days'),
+          icon: Icons.event_available_outlined,
+          title: 'Days to Prepare For',
+          subtitle: targetDays == 1
+              ? 'Supplies should last 1 day'
+              : 'Supplies should last $targetDays days',
+          trailing: const Icon(Icons.chevron_right, color: kNavy),
+          onTap: _editTargetDays,
+        ),
+        _settingsCard(
+          icon: Icons.warning_amber_rounded,
+          title: 'Disaster Mode',
+          subtitle: disasterMode
+              ? 'On: showing daily ration suggestions'
+              : 'Turn on during an emergency for ration suggestions',
+          trailing: Switch(
+            key: const ValueKey('setting-disaster-mode'),
+            value: disasterMode,
+            activeThumbColor: kRed,
+            onChanged: (value) {
+              setState(() => disasterMode = value);
+              _save({'disaster_mode': value});
+            },
+          ),
+        ),
+
+        const SizedBox(height: 25),
+
         // NOTIFICATION SETTINGS
         _sectionTitle('Notification'),
         _settingsCard(
@@ -182,31 +312,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _settingsCard({
+    Key? key,
     required IconData icon,
     required String title,
     required String subtitle,
     Widget? trailing,
     VoidCallback? onTap,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
+    // Material (not a decorated Container) so the ListTile ripple is visible.
+    return Padding(
+      key: key,
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
         color: kCardBlue,
         borderRadius: BorderRadius.circular(16),
-      ),
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-        leading: Icon(icon, color: kNavy, size: 26),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.bold, color: kNavy),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          onTap: onTap,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 5,
+          ),
+          leading: Icon(icon, color: kNavy, size: 26),
+          title: Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.bold, color: kNavy),
+          ),
+          subtitle: Text(
+            subtitle,
+            style: const TextStyle(fontSize: 12, color: Colors.black54),
+          ),
+          trailing: trailing,
         ),
-        subtitle: Text(
-          subtitle,
-          style: const TextStyle(fontSize: 12, color: Colors.black54),
-        ),
-        trailing: trailing,
       ),
     );
   }

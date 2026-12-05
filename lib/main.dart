@@ -5,8 +5,10 @@ import 'models/models.dart';
 import 'screens/inventory_screen.dart';
 import 'screens/usage_history_screen.dart';
 import 'screens/notification_screen.dart';
+import 'screens/readiness_screen.dart';
 import 'screens/settings_screen.dart';
 import 'utils/format.dart';
+import 'utils/insight_text.dart';
 import 'utils/ui_helpers.dart';
 
 void main() {
@@ -138,6 +140,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   Dashboard? data;
+  ReadinessReport? readiness;
   bool loading = true;
   String? error;
 
@@ -156,9 +159,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
     try {
       final result = await ApiService.instance.getDashboard();
+      ReadinessReport? report;
+      try {
+        report = await ApiService.instance.getReadiness();
+      } on ApiException {
+        report = null; // The dashboard still works without the card.
+      }
       if (!mounted) return;
       setState(() {
         data = result;
+        readiness = report;
         loading = false;
         error = null;
       });
@@ -169,6 +179,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
         error = e.message;
       });
     }
+  }
+
+  // Disaster mode can change on the Readiness screen, so reload afterwards.
+  Future<void> _openReadiness() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ReadinessScreen()),
+    );
+    if (mounted) _load(showSpinner: false);
   }
 
   @override
@@ -256,6 +275,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               // ESSENTIAL SUPPLIES
               _buildEssential(dashboard),
+
+              // READINESS SCORE
+              if (readiness != null)
+                ReadinessCard(report: readiness!, onTap: _openReadiness),
 
               // RECENT ACTIVITY
               Padding(
@@ -480,6 +503,125 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
     ];
+  }
+}
+
+// READINESS CARD: how prepared the household is for the target days.
+class ReadinessCard extends StatelessWidget {
+  final ReadinessReport report;
+  final VoidCallback? onTap;
+
+  const ReadinessCard({super.key, required this.report, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final score = report.score;
+    final color = score == null
+        ? Colors.blueGrey
+        : report.warning
+        ? AppColors.red
+        : AppColors.green;
+    final people = peopleText(report.householdSize);
+    final days = dayCountText(report.targetDays);
+
+    return Container(
+      key: const ValueKey('readiness-card'),
+      margin: const EdgeInsets.symmetric(horizontal: 30, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(25),
+        border: report.disasterMode
+            ? Border.all(color: AppColors.red, width: 2)
+            : null,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withValues(alpha: 0.15),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(25),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Row(
+            children: [
+              Icon(Icons.shield_outlined, size: 55, color: color),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Readiness',
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        if (score != null)
+                          Text(
+                            scoreText(score),
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.bold,
+                              color: color,
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (report.disasterMode)
+                      const Text(
+                        'Disaster mode is on',
+                        style: TextStyle(
+                          color: AppColors.red,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    if (score == null)
+                      const Text(
+                        'Set the daily need per person on your supplies to '
+                        'see how ready you are.',
+                        style: TextStyle(fontSize: 13, color: Colors.black54),
+                      )
+                    else ...[
+                      Text(
+                        report.warning
+                            ? 'Not enough for $people for $days. '
+                                  'Check what to restock.'
+                            : 'Supplies for $people for $days',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black54,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: LinearProgressIndicator(
+                          value: score / 100,
+                          minHeight: 12,
+                          backgroundColor: AppColors.lightBlue,
+                          valueColor: AlwaysStoppedAnimation(color),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (onTap != null)
+                const Icon(Icons.chevron_right, color: AppColors.navy),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

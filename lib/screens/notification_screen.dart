@@ -84,6 +84,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return Icons.check_circle_outline;
       case 'expiry':
         return Icons.access_time;
+      case 'forecast':
+        return Icons.trending_down;
+      case 'waste':
+        return Icons.recycling;
       default:
         return Icons.notifications;
     }
@@ -98,6 +102,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return kGreen;
       case 'expiry':
         return const Color(0xFFF5AD99);
+      case 'forecast':
+        return const Color(0xFFFF5F15);
+      case 'waste':
+        return const Color(0xFFE5A13A);
       default:
         return kNavy;
     }
