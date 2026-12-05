@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- F7 typhoon alerts read GDACS when online. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="ready_stock"
         android:name="${applicationName}"

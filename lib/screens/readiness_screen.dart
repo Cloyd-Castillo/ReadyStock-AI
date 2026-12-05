@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../api/api_service.dart';
 import '../models/models.dart';
+import '../utils/format.dart';
 import '../utils/insight_text.dart';
 import '../utils/shopping_text.dart';
 import '../utils/strings.dart';
@@ -34,6 +35,9 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
 
   /// I4: restock items plus items the user added.
   List<ShoppingItem> shopping = [];
+
+  /// F7: when storms were last checked.
+  TyphoonStatus? typhoon;
   bool loading = true;
   bool saving = false;
   String? error;
@@ -57,11 +61,13 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
           ? await ApiService.instance.getRationPlan(reliefDays: reliefDays)
           : null;
       final list = await ApiService.instance.getShoppingList();
+      final storms = await ApiService.instance.getTyphoonStatus();
       if (!mounted) return;
       setState(() {
         report = result;
         plan = rations;
         shopping = list;
+        typhoon = storms;
         loading = false;
         error = null;
       });
@@ -72,6 +78,16 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
         error = e.message;
       });
     }
+  }
+
+  /// Pull to refresh: also checks for storms (F7; at most once an hour).
+  Future<void> _refresh() async {
+    try {
+      await ApiService.instance.checkTyphoons();
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    }
+    await _load(showSpinner: false);
   }
 
   Future<void> _setDisasterMode(bool value) async {
@@ -165,7 +181,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     final r = report!;
 
     return RefreshIndicator(
-      onRefresh: () => _load(showSpinner: false),
+      onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(20),
@@ -173,6 +189,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
           _ScoreHeader(report: r),
           const SizedBox(height: 12),
           _buildDisasterSwitch(r),
+          if (typhoon != null) _TyphoonStatusLine(status: typhoon!),
           if (r.disasterMode) ..._buildReliefPlan(r),
           if (r.disasterMode) ..._buildRations(r),
           if (r.urgent.isNotEmpty) ..._buildUrgent(r),
@@ -498,6 +515,48 @@ class _EmptyNote extends StatelessWidget {
       child: Text(
         text,
         style: const TextStyle(fontSize: 13, color: Colors.black54),
+      ),
+    );
+  }
+}
+
+/// F7: when storms were last checked, and what the alerts are based on.
+class _TyphoonStatusLine extends StatelessWidget {
+  final TyphoonStatus status;
+
+  const _TyphoonStatusLine({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(fontSize: 12, color: Colors.black54);
+    final checked = status.checkedAt;
+    return Padding(
+      key: const ValueKey('typhoon-status'),
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.cyclone, size: 16, color: Colors.black54),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  checked == null
+                      ? tr('typhoon.neverChecked')
+                      : tr('typhoon.lastChecked', {
+                          'time': formatTimestamp(checked),
+                        }),
+                  style: style,
+                ),
+                if (status.region == null)
+                  Text(tr('typhoon.noRegion'), style: style),
+                Text(tr('typhoon.source'), style: style),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

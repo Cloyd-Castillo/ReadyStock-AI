@@ -573,6 +573,7 @@ const Map<String, (String, String)> appStrings = {
   'help.section.tabs': ('History and alerts', 'Kasaysayan at abiso'),
   'help.section.readiness': ('Readiness', 'Kahandaan'),
   'help.section.help': ('Finding help', 'Saan ang tulong'),
+  'help.section.typhoon': ('Typhoon alerts', 'Abiso sa bagyo'),
   'help.open': ('Help', 'Tulong'),
   // Tutorial
   'tutorial.progress': ('Step {step} of {total}', 'Hakbang {step} sa {total}'),
@@ -658,4 +659,58 @@ const Map<String, (String, String)> appStrings = {
   ),
   'tutorial.finish.keep': ('Keep', 'Itago'),
   'tutorial.finish.delete': ('Delete', 'Burahin'),
+  'tutorial.region.title': ('Typhoon alerts', 'Abiso sa bagyo'),
+  'tutorial.region.body': (
+    'Choose your region here. When you are online, the app warns you when a tropical cyclone comes near it.',
+    'Piliin dito ang inyong rehiyon. Kapag may internet, babalaan ka ng app kapag may bagyong papalapit dito.',
+  ),
+  // F7 typhoon awareness
+  'typhoon.nearTitle': (
+    'Tropical cyclone {name} is near your region',
+    'Malapit sa inyong rehiyon ang bagyong {name}',
+  ),
+  'typhoon.phTitle': (
+    'Tropical cyclone {name} may affect the Philippines',
+    'Maaaring tumama sa Pilipinas ang bagyong {name}',
+  ),
+  'typhoon.body': (
+    'Alert level: {level}. Readiness: {score}%. Check your supplies. Check PAGASA for official advisories.',
+    'Antas ng alerto: {level}. Kahandaan: {score}%. Suriin ang inyong supply. Tingnan ang PAGASA para sa opisyal na abiso.',
+  ),
+  'typhoon.bodyNoScore': (
+    'Alert level: {level}. Check your supplies. Check PAGASA for official advisories.',
+    'Antas ng alerto: {level}. Suriin ang inyong supply. Tingnan ang PAGASA para sa opisyal na abiso.',
+  ),
+  'typhoon.levelGreen': ('Green', 'Berde'),
+  'typhoon.levelOrange': ('Orange', 'Kahel'),
+  'typhoon.levelRed': ('Red', 'Pula'),
+  'typhoon.snack': (
+    'Typhoon alert: see Notifications.',
+    'Abiso sa bagyo: tingnan ang Mga Abiso.',
+  ),
+  'typhoon.turnOn': ('Turn on Disaster Mode', 'I-on ang Disaster Mode'),
+  'typhoon.turnedOn': ('Disaster Mode is on.', 'Naka-on na ang Disaster Mode.'),
+  'typhoon.lastChecked': (
+    'Typhoons last checked: {time}',
+    'Huling pagsuri sa bagyo: {time}',
+  ),
+  'typhoon.neverChecked': (
+    'Typhoons not checked yet (needs internet)',
+    'Hindi pa nasusuri ang bagyo (kailangan ng internet)',
+  ),
+  'typhoon.noRegion': (
+    'Set your region in Settings for alerts about nearby storms.',
+    'Itakda ang inyong rehiyon sa Settings para sa abiso sa kalapit na bagyo.',
+  ),
+  'typhoon.source': (
+    'Source: GDACS. Check PAGASA for official advisories.',
+    'Pinagmulan: GDACS. Tingnan ang PAGASA para sa opisyal na abiso.',
+  ),
+  'settings.region': ('Region', 'Rehiyon'),
+  'settings.regionNotSet': (
+    'Not set (alerts only for strong storms)',
+    'Hindi pa nakatakda (abiso lang sa malalakas na bagyo)',
+  ),
+  'settings.selectRegion': ('Select Region', 'Piliin ang Rehiyon'),
+  'settings.regionNone': ('Not set', 'Hindi nakatakda'),
 };

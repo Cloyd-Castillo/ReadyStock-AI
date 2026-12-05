@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_service.dart';
+import '../data/typhoon.dart';
 import '../models/models.dart';
 import '../utils/insight_text.dart';
 import '../utils/strings.dart';
@@ -24,6 +25,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   int householdSize = 4;
   int targetDays = 3;
   bool disasterMode = false;
+
+  /// F7 region code, or null when not set.
+  String? region;
   bool loading = true;
   String? error;
 
@@ -61,6 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     householdSize = settings.householdSize;
     targetDays = settings.targetDays;
     disasterMode = settings.disasterMode;
+    region = settings.region;
   }
 
   Future<void> _save(Map<String, dynamic> patch) async {
@@ -69,6 +74,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final previousHousehold = householdSize;
     final previousTargetDays = targetDays;
     final previousDisasterMode = disasterMode;
+    final previousRegion = region;
     try {
       final settings = await ApiService.instance.updateSettings(patch);
       if (!mounted) return;
@@ -82,6 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         householdSize = previousHousehold;
         targetDays = previousTargetDays;
         disasterMode = previousDisasterMode;
+        region = previousRegion;
       });
       showMessage(context, e.message);
     }
@@ -225,6 +232,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               setState(() => disasterMode = value);
               _save({'disaster_mode': value});
             },
+          ),
+        ),
+        TutorialTarget(
+          id: 'setting-region',
+          child: _settingsCard(
+            key: const ValueKey('setting-region'),
+            icon: Icons.cyclone,
+            title: tr('settings.region'),
+            subtitle: regionByCode(region)?.name ?? tr('settings.regionNotSet'),
+            trailing: const Icon(Icons.chevron_right, color: kNavy),
+            onTap: _showRegionDialog,
           ),
         ),
 
@@ -394,6 +412,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   activeColor: kGreen,
                 );
               }).toList(),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// "Not set" is the empty code in the dialog (stored as null).
+  void _showRegionDialog() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(tr('settings.selectRegion')),
+          content: SingleChildScrollView(
+            child: RadioGroup<String>(
+              groupValue: region ?? '',
+              onChanged: (value) {
+                if (value == null) return;
+                Navigator.pop(dialogContext);
+                final code = value.isEmpty ? null : value;
+                setState(() => region = code);
+                _save({'region': code});
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RadioListTile<String>(
+                    key: const ValueKey('region-none'),
+                    title: Text(tr('settings.regionNone')),
+                    value: '',
+                    activeColor: kGreen,
+                  ),
+                  for (final r in phRegions)
+                    RadioListTile<String>(
+                      key: ValueKey('region-${r.code}'),
+                      title: Text(r.name),
+                      value: r.code,
+                      activeColor: kGreen,
+                    ),
+                ],
+              ),
             ),
           ),
         );

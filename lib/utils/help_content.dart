@@ -1,8 +1,8 @@
 // Help & Guide text (F12), English / Filipino. Pure Dart.
 //
 // Same i18n system as strings.dart: tr('guide.<id>.title') etc. Explanations
-// are in plain words; the formulas stay in the paper. Phase 2 / 3 add guides
-// and FAQ entries (typhoon alerts, accounts, sync) to these lists.
+// are in plain words; the formulas stay in the paper. Phase 2 added typhoon
+// alerts; Phase 3 adds accounts and sync to these lists.
 
 /// Guide pages, in the order shown: `guide.<id>.title` / `.body`.
 const List<String> helpGuides = [
@@ -15,6 +15,7 @@ const List<String> helpGuides = [
   'shopping',
   'rations',
   'notifications',
+  'typhoon',
   'history',
   'settings',
 ];
@@ -29,6 +30,7 @@ const List<String> helpFaqs = [
   'backup',
   'language',
   'sample',
+  'typhoon',
 ];
 
 /// key -> (English, Filipino).
@@ -85,6 +87,11 @@ const Map<String, (String, String)> helpStrings = {
     'Alerts for items that are low, out of stock, back in stock, expiring, likely to run out soon, or likely to expire before you use them. Swipe an alert left to remove it. You can turn alerts off in Settings.',
     'Mga abiso para sa item na paubos, ubos na, mayroon na ulit, malapit mag-expire, maaaring maubos agad, o maaaring mag-expire bago magamit. I-swipe pakaliwa ang abiso para alisin. Puwedeng i-off ang mga abiso sa Settings.',
   ),
+  'guide.typhoon.title': ('Typhoon alerts', 'Abiso sa bagyo'),
+  'guide.typhoon.body': (
+    'Choose your region in Settings. When the app opens or you pull down to refresh the Readiness screen, and you are online, it checks for tropical cyclones (at most once an hour). If one is within about 500 km of your region, or is a strong storm (orange or red alert) for the Philippines, you get a notification with your readiness score and a button to turn on Disaster Mode. The data comes from GDACS, an international alert service; always check PAGASA for official advisories. Without internet the check is skipped, and everything else still works.',
+    'Piliin ang inyong rehiyon sa Settings. Kapag binuksan ang app o hinila pababa ang Readiness screen para i-refresh, at may internet, sinusuri nito kung may bagyo (hanggang isang beses kada oras). Kapag may bagyong nasa mga 500 km mula sa inyong rehiyon, o malakas na bagyo (kahel o pulang alerto) para sa Pilipinas, makakatanggap ka ng abiso na may readiness score at button para i-on ang Disaster Mode. Galing ang data sa GDACS, isang pandaigdigang serbisyo ng alerto; laging tingnan ang PAGASA para sa opisyal na abiso. Kapag walang internet, nilalaktawan ang pagsuri, at gumagana pa rin ang lahat ng iba pa.',
+  ),
   'guide.history.title': ('Usage history', 'Kasaysayan ng paggamit'),
   'guide.history.body': (
     'A list of every time stock was added or used. The app uses it to estimate days left.',
@@ -92,8 +99,8 @@ const Map<String, (String, String)> helpStrings = {
   ),
   'guide.settings.title': ('Settings', 'Settings'),
   'guide.settings.body': (
-    'Set your household size and how many days to prepare for, turn Disaster Mode and alerts on or off, change the language, back up or clear your data, and open this guide.',
-    'Itakda ang bilang ng tao sa bahay at ilang araw ang paghahandaan, i-on o i-off ang Disaster Mode at mga abiso, palitan ang wika, mag-back up o burahin ang data, at buksan ang gabay na ito.',
+    'Set your household size and how many days to prepare for, turn Disaster Mode and alerts on or off, choose your region for typhoon alerts, change the language, back up or clear your data, and open this guide.',
+    'Itakda ang bilang ng tao sa bahay at ilang araw ang paghahandaan, i-on o i-off ang Disaster Mode at mga abiso, piliin ang inyong rehiyon para sa abiso sa bagyo, palitan ang wika, mag-back up o burahin ang data, at buksan ang gabay na ito.',
   ),
   // Common problems
   'faq.noDaysLeft.q': (
@@ -156,5 +163,13 @@ const Map<String, (String, String)> helpStrings = {
   'faq.sample.a': (
     'The item you added during the tutorial. At the end you chose to keep or delete it; you can still edit or delete it like any other item.',
     'Ang item na idinagdag mo habang nasa tutorial. Sa dulo, pinili mong itago o burahin ito; puwede mo pa rin itong i-edit o burahin gaya ng ibang item.',
+  ),
+  'faq.typhoon.q': (
+    'Why is a typhoon alert not showing?',
+    'Bakit walang lumalabas na abiso sa bagyo?',
+  ),
+  'faq.typhoon.a': (
+    'The check needs internet and runs at most once an hour. Set your region in Settings; without one, only strong storms for the Philippines are shown. Notifications must be on. The Readiness screen shows when it last checked. Always follow PAGASA advisories, even without an alert in the app.',
+    'Kailangan ng internet ang pagsuri at hanggang isang beses lang kada oras ito ginagawa. Itakda ang inyong rehiyon sa Settings; kapag wala, malalakas na bagyo lang para sa Pilipinas ang ipinapakita. Dapat naka-on ang mga abiso. Makikita sa Readiness screen kung kailan ito huling sumuri. Laging sundin ang abiso ng PAGASA, kahit walang alerto sa app.',
   ),
 };

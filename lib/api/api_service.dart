@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/store.dart';
+import '../data/typhoon.dart';
 
 // Screens import ApiException from here.
 export '../data/store.dart' show ApiException, LocalStore, MemoryStorage;
@@ -28,5 +29,9 @@ class ApiService {
   ApiService._();
 
   /// Replaceable in tests (e.g. with `LocalStore(MemoryStorage())`).
-  static LocalStore instance = LocalStore(PrefsStorage());
+  /// Typhoon data (F7) comes from GDACS, only when online.
+  static LocalStore instance = LocalStore(
+    PrefsStorage(),
+    cyclones: GdacsClient().fetchCyclones,
+  );
 }

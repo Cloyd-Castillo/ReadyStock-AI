@@ -96,7 +96,8 @@ class HistoryEntry {
 
 class AppNotification {
   final int id;
-  final String type; // low | out | available | expiry | forecast | waste
+  // low | out | available | expiry | forecast | waste | disaster_alert
+  final String type;
   final String title;
   final String message;
   final DateTime createdAt;
@@ -191,6 +192,9 @@ class AppSettings {
   final bool disasterMode;
   final int tutorialVersionDone;
 
+  /// F7: Philippine region code (see `phRegions`), or null when not set.
+  final String? region;
+
   const AppSettings({
     required this.notificationsEnabled,
     required this.language,
@@ -198,6 +202,7 @@ class AppSettings {
     this.targetDays = 3,
     this.disasterMode = false,
     this.tutorialVersionDone = 0,
+    this.region,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -208,8 +213,20 @@ class AppSettings {
       targetDays: json['target_days'] as int? ?? 3,
       disasterMode: json['disaster_mode'] as bool? ?? false,
       tutorialVersionDone: json['tutorial_version_done'] as int? ?? 0,
+      region: json['region'] as String?,
     );
   }
+}
+
+/// F7: when typhoon data was last read from GDACS.
+class TyphoonStatus {
+  /// Null when it has never been checked (e.g. always offline).
+  final DateTime? checkedAt;
+
+  /// Region code, or null when not set.
+  final String? region;
+
+  const TyphoonStatus({this.checkedAt, this.region});
 }
 
 /// Forecast and readiness numbers for one supply.

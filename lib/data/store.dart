@@ -10,6 +10,11 @@ import '../utils/strings.dart';
 import 'forecast.dart';
 import 'insights.dart';
 import 'ration_planner.dart';
+import 'typhoon.dart';
+
+/// Where the F7 typhoon check gets storm data (GDACS in the app, a fake in
+/// tests). Throws [TyphoonUnavailable] when it cannot.
+typedef CycloneSource = Future<List<CycloneEvent>> Function();
 
 /// Error with a message that is safe to show to the user.
 class ApiException implements Exception {
@@ -48,11 +53,14 @@ String stockStatus(int quantity, int? minStock) {
 }
 
 class LocalStore {
-  LocalStore(this._storage, {DateTime Function()? now})
+  LocalStore(this._storage, {DateTime Function()? now, this._cyclones})
     : _now = now ?? DateTime.now;
 
   final KeyValueStorage _storage;
   final DateTime Function() _now;
+
+  /// F7 storm data; null turns the typhoon check off.
+  final CycloneSource? _cyclones;
 
   static const categories = [
     'Disaster Kit',
@@ -85,6 +93,12 @@ class LocalStore {
   /// How many items the agent alerts about per day.
   static const _forecastAlertsPerDay = 3;
 
+  /// F7: GDACS is read at most this often.
+  static const typhoonCheckInterval = Duration(hours: 1);
+
+  /// F7: storms within this distance of the region's centre are "near".
+  static const typhoonRadiusKm = 500.0;
+
   /// Where a history row came from: the initial stock of a new supply, an
   /// edit of the quantity field, or a real add/deduct. Only `adjust` rows
   /// count as consumption for forecasts.
@@ -106,6 +120,7 @@ class LocalStore {
     'target_days': _defaultTargetDays,
     'disaster_mode': false,
     'tutorial_version_done': 0,
+    'region': null,
   };
   int _nextSupplyId = 1;
   int _nextHistoryId = 1;
@@ -117,6 +132,12 @@ class LocalStore {
   /// Restock items ticked off on the shopping list (supply ids).
   Set<int> _shoppingChecked = {};
   int _nextShoppingId = 1;
+
+  /// F7: when GDACS was last read successfully (UTC ISO), or null.
+  String? _typhoonCheckedAt;
+
+  /// F7: the check in progress, so two screens do not fetch at once.
+  Future<int>? _typhoonCheck;
 
   Future<void> _ensureLoaded() async {
     if (_loaded) return;
@@ -155,6 +176,7 @@ class LocalStore {
           for (final id in (data['shopping_checked'] as List?) ?? []) id as int,
         };
         _nextShoppingId = data['next_shopping_id'] as int? ?? 1;
+        _typhoonCheckedAt = data['typhoon_checked_at'] as String?;
       } catch (_) {
         // Do not overwrite data we could not read.
         throw ApiException(_t('error.unreadable'));
@@ -176,6 +198,7 @@ class LocalStore {
         'shopping': _shopping,
         'shopping_checked': _shoppingChecked.toList()..sort(),
         'next_shopping_id': _nextShoppingId,
+        'typhoon_checked_at': _typhoonCheckedAt,
       }),
     );
   }
@@ -1040,6 +1063,80 @@ class LocalStore {
     return _notifications.length - before;
   }
 
+  // ---- F7 typhoon awareness ------------------------------------------------
+
+  /// Reads current storms (at most once per [typhoonCheckInterval]) and adds
+  /// a `disaster_alert` notification for each one near the user's region,
+  /// or affecting the Philippines at alert level Orange or Red; once per
+  /// storm per day. Offline or any data problem: skipped silently and
+  /// retried next time. Returns how many notifications were created.
+  Future<int> checkTyphoons() => _typhoonCheck ??= _checkTyphoons()
+      .whenComplete(() => _typhoonCheck = null);
+
+  Future<int> _checkTyphoons() async {
+    await _ensureLoaded();
+    final source = _cyclones;
+    if (source == null) return 0;
+    final last = DateTime.tryParse(_typhoonCheckedAt ?? '');
+    if (last != null) {
+      final since = _now().difference(last);
+      // A clock set backwards counts as due, so the check is not stuck.
+      if (!since.isNegative && since < typhoonCheckInterval) return 0;
+    }
+
+    final List<CycloneEvent> events;
+    try {
+      events = await source();
+    } on TyphoonUnavailable {
+      return 0; // Offline: try again on the next open or refresh.
+    }
+
+    _typhoonCheckedAt = _nowIso();
+    final nearby = nearbyCyclones(
+      events,
+      region: regionByCode(_settings['region']),
+      radiusKm: typhoonRadiusKm,
+    );
+    final score = nearby.isEmpty ? null : (await getReadiness()).score;
+    final before = _notifications.length;
+    for (final storm in nearby) {
+      _notifyCyclone(storm, score);
+    }
+    await _save();
+    return _notifications.length - before;
+  }
+
+  void _notifyCyclone(NearbyCyclone storm, double? score) {
+    final e = storm.event;
+    final level = switch (e.alertLevel) {
+      'Red' => _t('typhoon.levelRed'),
+      'Orange' => _t('typhoon.levelOrange'),
+      _ => _t('typhoon.levelGreen'),
+    };
+    final near =
+        storm.distanceKm != null && storm.distanceKm! <= typhoonRadiusKm;
+    _notify(
+      null,
+      'disaster_alert',
+      _t(near ? 'typhoon.nearTitle' : 'typhoon.phTitle', {
+        'name': e.displayName,
+      }),
+      score == null
+          ? _t('typhoon.bodyNoScore', {'level': level})
+          : _t('typhoon.body', {'level': level, 'score': score.round()}),
+      dedupeKey: 'typhoon:${e.eventId}:${_today()}',
+    );
+  }
+
+  Future<TyphoonStatus> getTyphoonStatus() async {
+    await _ensureLoaded();
+    final checked = DateTime.tryParse(_typhoonCheckedAt ?? '');
+    return TyphoonStatus(
+      checkedAt: checked?.toLocal(),
+      region: _currentSettings().region,
+    );
+  }
+
   // ---- Settings & data -----------------------------------------------------
 
   /// A saved whole-number setting, or [fallback] if missing or out of range.
@@ -1068,6 +1165,7 @@ class LocalStore {
       ),
       disasterMode: _settings['disaster_mode'] == true,
       tutorialVersionDone: tutorial is int && tutorial >= 0 ? tutorial : 0,
+      region: regionByCode(_settings['region'])?.code,
     );
   }
 
@@ -1152,6 +1250,13 @@ class LocalStore {
         (min: 0, max: _maxNumber),
       );
     }
+    if (patch.containsKey('region')) {
+      final region = patch['region'];
+      if (region != null && regionByCode(region) == null) {
+        throw const ApiException('Unknown region', status: 400);
+      }
+      _settings['region'] = region;
+    }
     await _save();
     return _currentSettings();
   }
@@ -1163,6 +1268,7 @@ class LocalStore {
     'target_days': s.targetDays,
     'disaster_mode': s.disasterMode,
     'tutorial_version_done': s.tutorialVersionDone,
+    'region': s.region,
   };
 
   /// Full export of everything stored on the device.
@@ -1190,6 +1296,7 @@ class LocalStore {
     _nextHistoryId = 1;
     _nextNotificationId = 1;
     _nextShoppingId = 1;
+    _typhoonCheckedAt = null;
     await _save();
   }
 

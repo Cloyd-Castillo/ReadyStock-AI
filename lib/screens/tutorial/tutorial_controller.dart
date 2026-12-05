@@ -86,7 +86,8 @@ abstract final class TutorialEvent {
 /// Target id that means "the row of the sample item just added".
 const String sampleTarget = 'sample';
 
-/// Phase 1 tutorial. Later phases append steps with a higher [version].
+/// The tutorial. Phase 1 steps are version 1; Phase 2 (F7 typhoon alerts)
+/// added version 2. Later phases add steps with a higher [version].
 const List<TutorialStep> tutorialSteps = [
   TutorialStep(
     id: 'language',
@@ -155,6 +156,14 @@ const List<TutorialStep> tutorialSteps = [
     place: TutorialPlace.readiness,
   ),
   TutorialStep(
+    id: 'region',
+    section: 'typhoon',
+    kind: TutorialStepKind.info,
+    version: 2,
+    place: TutorialPlace.settings,
+    target: 'setting-region',
+  ),
+  TutorialStep(
     id: 'help',
     section: 'help',
     kind: TutorialStepKind.info,
@@ -170,6 +179,7 @@ const List<String> replaySections = [
   'supplies',
   'tabs',
   'readiness',
+  'typhoon',
   'help',
 ];
 

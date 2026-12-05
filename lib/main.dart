@@ -237,12 +237,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
         loading = false;
         error = null;
       });
+      _checkTyphoons();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
         loading = false;
         error = e.message;
       });
+    }
+  }
+
+  /// F7: in the background so the dashboard never waits for the network.
+  Future<void> _checkTyphoons() async {
+    try {
+      final created = await ApiService.instance.checkTyphoons();
+      if (created > 0 && mounted) showMessage(context, tr('typhoon.snack'));
+    } on ApiException catch (e) {
+      // The alerts could not be saved; say so instead of hiding it.
+      if (mounted) showMessage(context, e.message);
     }
   }
 

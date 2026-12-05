@@ -119,10 +119,13 @@ void main() {
       expect(ids(plan), ['old', 'end']);
     });
 
-    test('Phase 1 starts with language and ends with finish', () {
+    test('the tutorial starts with language and ends with finish', () {
       expect(tutorialSteps.first.kind, TutorialStepKind.language);
       expect(tutorialSteps.last.kind, TutorialStepKind.finish);
-      expect(currentTutorialVersion(), 1);
+      // Phase 2 (F7) added the region step.
+      expect(currentTutorialVersion(), 2);
+      final region = tutorialSteps.singleWhere((s) => s.id == 'region');
+      expect(region.version, 2);
       final sections = tutorialSteps.map((s) => s.section).toSet();
       expect(sections, containsAll(replaySections));
     });
@@ -182,7 +185,13 @@ void main() {
     await _doSupplies(tester, 'Rice');
     expect((await store.listSupplies()).single.sample, isTrue);
 
-    for (final id in ['history', 'notifications', 'readiness', 'help']) {
+    for (final id in [
+      'history',
+      'notifications',
+      'readiness',
+      'region',
+      'help',
+    ]) {
       expect(_card(id), findsOneWidget, reason: id);
       await _tap(tester, _key('tutorial-next'));
     }
@@ -196,7 +205,10 @@ void main() {
     final rice = (await store.listSupplies()).single;
     expect(rice.sample, isFalse);
     expect(rice.quantity, 1);
-    expect((await store.getSettings()).tutorialVersionDone, 1);
+    expect(
+      (await store.getSettings()).tutorialVersionDone,
+      currentTutorialVersion(),
+    );
     expect(find.text('Recent Activity'), findsOneWidget);
   });
 
@@ -204,6 +216,29 @@ void main() {
     await _launch(tester, done: true);
     expect(_key('tutorial-card'), findsNothing);
     expect(tutorial.running, isFalse);
+  });
+
+  testWidgets("after an update, only the new typhoon step is shown", (
+    tester,
+  ) async {
+    _phone(tester);
+    // A user who finished the Phase 1 tutorial (version 1).
+    final store = LocalStore(
+      MemoryStorage()..value = '{"settings": {"tutorial_version_done": 1}}',
+    );
+    ApiService.instance = store;
+    await tester.pumpWidget(const ReadyStockApp());
+    await tester.pumpAndSettle();
+
+    expect(_card('region'), findsOneWidget);
+    expect(_key('tutorial-skip'), findsNothing);
+    expect(_key('setting-region'), findsOneWidget);
+    await _tap(tester, _key('tutorial-next'));
+
+    expect(_card('finish'), findsOneWidget);
+    await _tap(tester, _key('tutorial-finish'));
+    expect(tutorial.running, isFalse);
+    expect((await store.getSettings()).tutorialVersionDone, 2);
   });
 
   testWidgets('choosing Filipino switches the tutorial too', (tester) async {
@@ -233,7 +268,10 @@ void main() {
     await _tap(tester, _key('tutorial-finish'));
 
     expect(tutorial.running, isFalse);
-    expect((await store.getSettings()).tutorialVersionDone, 1);
+    expect(
+      (await store.getSettings()).tutorialVersionDone,
+      currentTutorialVersion(),
+    );
     expect(await store.listSupplies(), isEmpty);
   });
 
