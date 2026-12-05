@@ -16,6 +16,8 @@ class Supply {
   final String notes;
   final String icon;
   final String status; // available | low | out
+  final double? perPersonDaily; // units one person needs per day, or null
+  final bool sample; // created by the tutorial
 
   const Supply({
     required this.id,
@@ -32,6 +34,8 @@ class Supply {
     required this.notes,
     required this.icon,
     required this.status,
+    this.perPersonDaily,
+    this.sample = false,
   });
 
   factory Supply.fromJson(Map<String, dynamic> json) {
@@ -50,6 +54,8 @@ class Supply {
       notes: json['notes'] as String? ?? '',
       icon: json['icon'] as String? ?? 'default',
       status: json['status'] as String,
+      perPersonDaily: (json['per_person_daily'] as num?)?.toDouble(),
+      sample: json['sample'] as bool? ?? false,
     );
   }
 }
@@ -90,7 +96,7 @@ class HistoryEntry {
 
 class AppNotification {
   final int id;
-  final String type; // low | out | available | expiry
+  final String type; // low | out | available | expiry | forecast | waste
   final String title;
   final String message;
   final DateTime createdAt;
@@ -180,16 +186,133 @@ class Dashboard {
 class AppSettings {
   final bool notificationsEnabled;
   final String language;
+  final int householdSize;
+  final int targetDays;
+  final bool disasterMode;
+  final int tutorialVersionDone;
 
   const AppSettings({
     required this.notificationsEnabled,
     required this.language,
+    this.householdSize = 4,
+    this.targetDays = 3,
+    this.disasterMode = false,
+    this.tutorialVersionDone = 0,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     return AppSettings(
       notificationsEnabled: json['notifications_enabled'] as bool,
       language: json['language'] as String,
+      householdSize: json['household_size'] as int? ?? 4,
+      targetDays: json['target_days'] as int? ?? 3,
+      disasterMode: json['disaster_mode'] as bool? ?? false,
+      tutorialVersionDone: json['tutorial_version_done'] as int? ?? 0,
     );
   }
+}
+
+/// Forecast and readiness numbers for one supply.
+class ItemInsight {
+  final int supplyId;
+  final String name;
+  final String priority;
+  final int quantity;
+  final String unit;
+  final String icon;
+  final String category;
+
+  /// Average units used per day (0 when there is no usage yet).
+  final double dailyUsage;
+
+  /// Estimated days until it runs out, or null when there is no usage yet.
+  final double? daysLeft;
+
+  /// True when it is expected to run out in under 3 days.
+  final bool forecastLow;
+
+  final double? perPersonDaily;
+
+  /// Units the household needs for the target days, or null without a
+  /// daily need per person.
+  final double? requiredUnits;
+
+  /// Units missing to reach [requiredUnits] (0 when covered or unknown).
+  final double shortfall;
+
+  final int? daysToExpiry;
+  final bool isExpired;
+
+  /// Units likely to expire before they are used.
+  final double wasteRisk;
+  final bool wasteFlag;
+
+  /// How urgently it needs attention (0 = not urgent).
+  final double urgency;
+
+  /// Suggested whole units per day in disaster mode, or null outside it.
+  final int? rationPerDay;
+
+  const ItemInsight({
+    required this.supplyId,
+    required this.name,
+    required this.priority,
+    required this.quantity,
+    required this.unit,
+    required this.icon,
+    required this.category,
+    required this.dailyUsage,
+    required this.daysLeft,
+    required this.forecastLow,
+    required this.perPersonDaily,
+    required this.requiredUnits,
+    required this.shortfall,
+    required this.daysToExpiry,
+    required this.isExpired,
+    required this.wasteRisk,
+    required this.wasteFlag,
+    required this.urgency,
+    required this.rationPerDay,
+  });
+}
+
+/// Everything the Readiness Assistant shows.
+class ReadinessReport {
+  /// Readiness score from 0 to 100, or null when no item has a daily need.
+  final double? score;
+
+  /// True when [score] is below the warning level.
+  final bool warning;
+  final int householdSize;
+  final int targetDays;
+  final bool disasterMode;
+
+  /// All supplies, in name order.
+  final List<ItemInsight> items;
+
+  /// Items running out before the target days, most urgent first.
+  final List<ItemInsight> urgent;
+
+  /// Items below what the household needs: highest priority first, then
+  /// largest shortfall.
+  final List<ItemInsight> restock;
+
+  /// Disaster mode only: items that will not last the target days.
+  final List<ItemInsight> rations;
+
+  /// Items likely to expire before they are used.
+  final List<ItemInsight> wasteRisk;
+
+  const ReadinessReport({
+    required this.score,
+    required this.warning,
+    required this.householdSize,
+    required this.targetDays,
+    required this.disasterMode,
+    required this.items,
+    required this.urgent,
+    required this.restock,
+    required this.rations,
+    required this.wasteRisk,
+  });
 }

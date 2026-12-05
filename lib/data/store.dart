@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import '../models/models.dart';
 import '../utils/format.dart';
+import 'insights.dart';
 
 /// Error with a message that is safe to show to the user.
 class ApiException implements Exception {
@@ -72,6 +73,21 @@ class LocalStore {
   static const languages = ['English', 'Filipino'];
   static const _maxNumber = 1000000;
   static const _expiryWarningDays = 30;
+  static const _maxPerPersonDaily = 1000;
+  static const _householdRange = (min: 1, max: 50);
+  static const _targetDaysRange = (min: 1, max: 30);
+  static const _defaultHouseholdSize = 4;
+  static const _defaultTargetDays = 3;
+
+  /// How many items the agent alerts about per day.
+  static const _forecastAlertsPerDay = 3;
+
+  /// Where a history row came from: the initial stock of a new supply, an
+  /// edit of the quantity field, or a real add/deduct. Only `adjust` rows
+  /// count as consumption for forecasts.
+  static const sourceCreate = 'create';
+  static const sourceEdit = 'edit';
+  static const sourceAdjust = 'adjust';
 
   // ---- in-memory copy of the database -------------------------------------
 
@@ -83,6 +99,10 @@ class LocalStore {
   Map<String, dynamic> _settings = {
     'notifications_enabled': true,
     'language': 'English',
+    'household_size': _defaultHouseholdSize,
+    'target_days': _defaultTargetDays,
+    'disaster_mode': false,
+    'tutorial_version_done': 0,
   };
   int _nextSupplyId = 1;
   int _nextHistoryId = 1;
@@ -238,6 +258,8 @@ class LocalStore {
       'notes': r['notes'],
       'icon': r['icon'],
       'status': stockStatus(quantity, minStock),
+      'per_person_daily': r['per_person_daily'],
+      'sample': r['sample'] == true,
       'created_at': r['created_at'],
       'updated_at': r['updated_at'],
     };
@@ -366,6 +388,35 @@ class LocalStore {
       out['icon'] = body['icon'];
     }
 
+    if (body.containsKey('per_person_daily')) {
+      final raw = body['per_person_daily'];
+      if (raw == null || (raw is String && raw.trim().isEmpty)) {
+        out['per_person_daily'] = null;
+      } else {
+        final value = raw is num ? raw : num.tryParse('$raw'.trim());
+        if (value == null ||
+            !value.isFinite ||
+            value <= 0 ||
+            value > _maxPerPersonDaily) {
+          throw const ApiException(
+            'Daily need per person must be a number above 0 and at most '
+            '$_maxPerPersonDaily',
+            status: 400,
+          );
+        }
+        out['per_person_daily'] = value.toDouble();
+      }
+    } else if (!partial) {
+      out['per_person_daily'] = null;
+    }
+
+    if (body.containsKey('sample')) {
+      if (body['sample'] is! bool) {
+        throw const ApiException('Sample must be true or false', status: 400);
+      }
+      out['sample'] = body['sample'];
+    }
+
     return out;
   }
 
@@ -426,7 +477,12 @@ class LocalStore {
     }
   }
 
-  void _recordHistory(Map<String, dynamic> supply, String type, int amount) {
+  void _recordHistory(
+    Map<String, dynamic> supply,
+    String type,
+    int amount, {
+    required String source,
+  }) {
     _history.add({
       'id': _nextHistoryId++,
       'supply_id': supply['id'],
@@ -440,6 +496,7 @@ class LocalStore {
         supply['unit'] as String,
         supply['name'] as String,
       ),
+      'source': source,
       'created_at': _nowIso(),
     });
   }
@@ -475,7 +532,7 @@ class LocalStore {
 
   Future<Dashboard> getDashboard() async {
     await _ensureLoaded();
-    if (_checkExpiry() > 0) await _save();
+    if (_checkExpiry() + _runAgent() > 0) await _save();
 
     final supplies = _sortedSupplies().map(_toSupply).toList();
     final essential = supplies.where((s) => s.priority == 'Essential').toList();
@@ -562,7 +619,7 @@ class LocalStore {
       'updated_at': ts,
     };
     _supplies.add(row);
-    _recordHistory(row, 'added', row['quantity'] as int);
+    _recordHistory(row, 'added', row['quantity'] as int, source: sourceCreate);
     _notifyStockChange(null, row);
     await _save();
     return _toSupply(row);
@@ -592,7 +649,12 @@ class LocalStore {
 
     final delta = (after['quantity'] as int) - (before['quantity'] as int);
     if (delta != 0) {
-      _recordHistory(after, delta > 0 ? 'added' : 'used', delta.abs());
+      _recordHistory(
+        after,
+        delta > 0 ? 'added' : 'used',
+        delta.abs(),
+        source: sourceEdit,
+      );
     }
     _notifyStockChange(before, after);
     await _save();
@@ -640,7 +702,7 @@ class LocalStore {
       'updated_at': _nowIso(),
     };
     _supplies[index] = after;
-    _recordHistory(after, type, amount);
+    _recordHistory(after, type, amount, source: sourceAdjust);
     _notifyStockChange(before, after);
     await _save();
     return _toSupply(after);
@@ -662,7 +724,7 @@ class LocalStore {
 
   Future<List<AppNotification>> listNotifications() async {
     await _ensureLoaded();
-    if (_checkExpiry() > 0) await _save();
+    if (_checkExpiry() + _runAgent() > 0) await _save();
     final rows = _notifications.where((n) => n['dismissed'] != true).toList()
       ..sort(_newestFirst);
     return rows.map(AppNotification.fromJson).toList();
@@ -686,14 +748,255 @@ class LocalStore {
     await _save();
   }
 
+  // ---- Insights & agent ----------------------------------------------------
+
+  /// Real consumption of a supply: deductions made with [deductStock], not
+  /// the initial stock or quantity edits. Rows saved before `source` existed
+  /// count as real deductions.
+  List<UsageEvent> _usageEvents(int supplyId) => _history
+      .where(
+        (h) =>
+            h['supply_id'] == supplyId &&
+            h['type'] == 'used' &&
+            (h['source'] ?? sourceAdjust) == sourceAdjust,
+      )
+      .map(
+        (h) => UsageEvent(
+          DateTime.parse(h['created_at'] as String),
+          h['amount'] as int,
+        ),
+      )
+      .toList();
+
+  /// Units of a supply used per day. Kept in one place so a better forecast
+  /// can replace it later.
+  double _dailyUsage(int supplyId) =>
+      avgDailyUsage(_usageEvents(supplyId), _now());
+
+  /// Whole days from today until [expiry] (negative once expired).
+  int? _daysToExpiry(String? expiry) {
+    final date = parseApiDate(expiry);
+    if (date == null) return null;
+    final now = _now();
+    return DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+    ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+  }
+
+  ItemInsight _insightFor(Map<String, dynamic> row, AppSettings settings) {
+    final id = row['id'] as int;
+    final quantity = row['quantity'] as int;
+    final priority = row['priority'] as String;
+    final rate = _dailyUsage(id);
+    final left = daysLeft(quantity, rate);
+    final perPerson = (row['per_person_daily'] as num?)?.toDouble();
+    final required = perPerson == null
+        ? null
+        : requiredUnits(perPerson, settings.householdSize, settings.targetDays);
+    final toExpiry = _daysToExpiry(row['expiry_date'] as String?);
+    final expired = toExpiry != null && toExpiry < 0;
+    final usable = expired ? 0 : quantity;
+    final missing = required == null ? 0.0 : required - usable;
+    return ItemInsight(
+      supplyId: id,
+      name: row['name'] as String,
+      priority: priority,
+      quantity: quantity,
+      unit: row['unit'] as String,
+      icon: row['icon'] as String? ?? 'default',
+      category: row['category'] as String,
+      dailyUsage: rate,
+      daysLeft: left,
+      forecastLow: quantity > 0 && isForecastLow(left),
+      perPersonDaily: perPerson,
+      requiredUnits: required,
+      shortfall: missing > 0 ? missing : 0.0,
+      daysToExpiry: toExpiry,
+      isExpired: expired,
+      wasteRisk: toExpiry == null ? 0.0 : wasteRisk(quantity, rate, toExpiry),
+      wasteFlag:
+          quantity > 0 && !expired && isWasteRisk(quantity, rate, toExpiry),
+      urgency: urgency(priority, left, settings.targetDays),
+      rationPerDay: settings.disasterMode
+          ? rationPerDay(quantity, settings.targetDays)
+          : null,
+    );
+  }
+
+  int _byUrgency(ItemInsight a, ItemInsight b) {
+    final c = b.urgency.compareTo(a.urgency);
+    return c != 0 ? c : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  }
+
+  /// Forecast and readiness numbers for one supply.
+  Future<ItemInsight> getItemInsight(int id) async {
+    await _ensureLoaded();
+    return _insightFor(_supplies[_findIndex(id)], _currentSettings());
+  }
+
+  /// Everything the Readiness Assistant shows.
+  Future<ReadinessReport> getReadiness() async {
+    await _ensureLoaded();
+    final settings = _currentSettings();
+    final items = _sortedSupplies()
+        .map((r) => _insightFor(r, settings))
+        .toList();
+    final score = readinessScore(
+      [
+        for (final i in items)
+          ReadinessItem(
+            priority: i.priority,
+            quantity: i.quantity,
+            perPersonDaily: i.perPersonDaily,
+            isExpired: i.isExpired,
+          ),
+      ],
+      householdSize: settings.householdSize,
+      targetDays: settings.targetDays,
+    );
+    final restock = items.where((i) => i.shortfall > 0).toList()
+      ..sort((a, b) {
+        final c = weightOf(b.priority).compareTo(weightOf(a.priority));
+        return c != 0 ? c : b.shortfall.compareTo(a.shortfall);
+      });
+    return ReadinessReport(
+      score: score,
+      warning: score != null && score < readinessWarningScore,
+      householdSize: settings.householdSize,
+      targetDays: settings.targetDays,
+      disasterMode: settings.disasterMode,
+      items: items,
+      urgent: items.where((i) => i.urgency > 0).toList()..sort(_byUrgency),
+      restock: restock,
+      rations: settings.disasterMode
+          ? items
+                .where(
+                  (i) =>
+                      i.quantity > 0 &&
+                      i.daysLeft != null &&
+                      i.daysLeft! < settings.targetDays,
+                )
+                .toList()
+          : const [],
+      wasteRisk: items.where((i) => i.wasteFlag).toList()
+        ..sort((a, b) => b.wasteRisk.compareTo(a.wasteRisk)),
+    );
+  }
+
+  /// True when [amount] is far from this supply's usual deductions, so the
+  /// app can ask "Continue?" first. Never blocks the deduction.
+  Future<bool> isUnusualDeduction(int id, int amount) async {
+    await _ensureLoaded();
+    _findIndex(id);
+    final past = _usageEvents(id).map((e) => e.amount).toList();
+    return isUnusualAmount(amount, past);
+  }
+
+  String _daysText(double days) {
+    if (days < 1) return 'less than a day';
+    final rounded = days.round();
+    return rounded == 1 ? 'about 1 day' : 'about $rounded days';
+  }
+
+  String _rateText(double rate) => rate == rate.roundToDouble()
+      ? rate.toStringAsFixed(0)
+      : rate.toStringAsFixed(1);
+
+  /// The ReadyStock agent's notification step. Alerts about the most urgent
+  /// supplies (at most [_forecastAlertsPerDay] a day, each once a day) and
+  /// about stock likely to expire before it is used. Returns how many
+  /// notifications were created.
+  int _runAgent() {
+    if (_settings['notifications_enabled'] != true) return 0;
+    final before = _notifications.length;
+    final settings = _currentSettings();
+    final today = _today();
+    final rows = {for (final r in _supplies) r['id'] as int: r};
+    final items = [for (final r in rows.values) _insightFor(r, settings)];
+
+    final alertedToday = _notifications
+        .where((n) => (n['dedupe_key'] as String? ?? '').endsWith(':$today'))
+        .where((n) => n['type'] == 'forecast')
+        .map((n) => n['supply_id'])
+        .toSet();
+    var remaining = _forecastAlertsPerDay - alertedToday.length;
+    final urgent = items.where((i) => i.quantity > 0 && i.urgency > 0).toList()
+      ..sort(_byUrgency);
+    for (final i in urgent) {
+      if (remaining <= 0) break;
+      if (alertedToday.contains(i.supplyId)) continue;
+      _notify(
+        i.supplyId,
+        'forecast',
+        '${i.name} may run out in ${_daysText(i.daysLeft!)}',
+        'You use about ${_rateText(i.dailyUsage)} ${i.unit} a day. '
+            'Restock soon.',
+        dedupeKey: 'forecast:${i.supplyId}:$today',
+      );
+      remaining--;
+    }
+
+    for (final i in items.where((i) => i.wasteFlag)) {
+      final expiry = rows[i.supplyId]!['expiry_date'];
+      _notify(
+        i.supplyId,
+        'waste',
+        'Use ${i.name} first',
+        'About ${i.wasteRisk.ceil()} ${i.unit} may expire before they are '
+            'used. Use or donate them first.',
+        dedupeKey: 'waste:${i.supplyId}:$expiry',
+      );
+    }
+    return _notifications.length - before;
+  }
+
   // ---- Settings & data -----------------------------------------------------
+
+  /// A saved whole-number setting, or [fallback] if missing or out of range.
+  int _intSetting(String key, ({int min, int max}) range, int fallback) {
+    final value = _settings[key];
+    return value is int && value >= range.min && value <= range.max
+        ? value
+        : fallback;
+  }
 
   AppSettings _currentSettings() {
     final language = _settings['language'];
+    final tutorial = _settings['tutorial_version_done'];
     return AppSettings(
       notificationsEnabled: _settings['notifications_enabled'] == true,
       language: languages.contains(language) ? language as String : 'English',
+      householdSize: _intSetting(
+        'household_size',
+        _householdRange,
+        _defaultHouseholdSize,
+      ),
+      targetDays: _intSetting(
+        'target_days',
+        _targetDaysRange,
+        _defaultTargetDays,
+      ),
+      disasterMode: _settings['disaster_mode'] == true,
+      tutorialVersionDone: tutorial is int && tutorial >= 0 ? tutorial : 0,
     );
+  }
+
+  int _parseIntSetting(
+    Map<String, dynamic> patch,
+    String key,
+    String label,
+    ({int min, int max}) range,
+  ) {
+    final value = _asInt(patch[key]);
+    if (value == null || value < range.min || value > range.max) {
+      throw ApiException(
+        '$label must be a whole number from ${range.min} to ${range.max}',
+        status: 400,
+      );
+    }
+    return value;
   }
 
   Future<AppSettings> getSettings() async {
@@ -724,9 +1027,51 @@ class LocalStore {
       }
       _settings['language'] = patch['language'];
     }
+    if (patch.containsKey('household_size')) {
+      _settings['household_size'] = _parseIntSetting(
+        patch,
+        'household_size',
+        'Household size',
+        _householdRange,
+      );
+    }
+    if (patch.containsKey('target_days')) {
+      _settings['target_days'] = _parseIntSetting(
+        patch,
+        'target_days',
+        'Target days',
+        _targetDaysRange,
+      );
+    }
+    if (patch.containsKey('disaster_mode')) {
+      if (patch['disaster_mode'] is! bool) {
+        throw const ApiException(
+          'Disaster mode must be true or false',
+          status: 400,
+        );
+      }
+      _settings['disaster_mode'] = patch['disaster_mode'];
+    }
+    if (patch.containsKey('tutorial_version_done')) {
+      _settings['tutorial_version_done'] = _parseIntSetting(
+        patch,
+        'tutorial_version_done',
+        'Tutorial version',
+        (min: 0, max: _maxNumber),
+      );
+    }
     await _save();
     return _currentSettings();
   }
+
+  Map<String, dynamic> _settingsJson(AppSettings s) => {
+    'notifications_enabled': s.notificationsEnabled,
+    'language': s.language,
+    'household_size': s.householdSize,
+    'target_days': s.targetDays,
+    'disaster_mode': s.disasterMode,
+    'tutorial_version_done': s.tutorialVersionDone,
+  };
 
   /// Full export of everything stored on the device.
   Future<Map<String, dynamic>> getBackup() async {
@@ -734,10 +1079,7 @@ class LocalStore {
     return {
       'version': 1,
       'exported_at': _nowIso(),
-      'settings': {
-        'notifications_enabled': _currentSettings().notificationsEnabled,
-        'language': _currentSettings().language,
-      },
+      'settings': _settingsJson(_currentSettings()),
       'supplies': _supplies,
       'usage_history': _history,
       'notifications': _notifications,
