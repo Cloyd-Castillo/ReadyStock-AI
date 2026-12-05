@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
+const { familySchema } = require('./family/schema');
 
 const schema = `
 CREATE TABLE IF NOT EXISTS supplies (
@@ -66,6 +67,7 @@ function openDatabase(dbPath) {
   raw.exec('PRAGMA foreign_keys = ON');
   raw.exec('PRAGMA busy_timeout = 5000');
   raw.exec(schema);
+  raw.exec(familySchema);
 
   let depth = 0;
 

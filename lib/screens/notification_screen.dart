@@ -109,6 +109,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return Icons.recycling;
       case 'disaster_alert':
         return Icons.cyclone;
+      case 'sync_conflict':
+        return Icons.sync_problem;
       default:
         return Icons.notifications;
     }
@@ -119,6 +121,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'low':
       case 'out':
       case 'disaster_alert':
+      case 'sync_conflict':
         return kRed;
       case 'available':
         return kGreen;

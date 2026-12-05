@@ -9,6 +9,7 @@ import '../models/models.dart';
 import '../utils/insight_text.dart';
 import '../utils/strings.dart';
 import '../utils/ui_helpers.dart';
+import 'account_screen.dart';
 import 'help_screen.dart';
 import 'tutorial/tutorial_target.dart';
 
@@ -28,6 +29,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// F7 region code, or null when not set.
   String? region;
+
+  /// F8/F9 account on this phone, or null when signed out.
+  SyncAccount? syncAccount;
   bool loading = true;
   String? error;
 
@@ -44,9 +48,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
     try {
       final settings = await ApiService.instance.getSettings();
+      final account = await ApiService.instance.getSyncAccount();
       if (!mounted) return;
       setState(() {
         _apply(settings);
+        syncAccount = account;
         loading = false;
       });
     } on ApiException catch (e) {
@@ -248,6 +254,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
         const SizedBox(height: 25),
 
+        // FAMILY SYNC (optional)
+        _sectionTitle(tr('settings.familySection')),
+        TutorialTarget(
+          id: 'setting-family',
+          child: _settingsCard(
+            key: const ValueKey('setting-family'),
+            icon: Icons.family_restroom,
+            title: tr('settings.family'),
+            subtitle: _familySubtitle(),
+            trailing: const Icon(Icons.chevron_right, color: kNavy),
+            onTap: _openFamilySync,
+          ),
+        ),
+
+        const SizedBox(height: 25),
+
         // NOTIFICATION SETTINGS
         _sectionTitle(tr('settings.notificationSection')),
         _settingsCard(
@@ -417,6 +439,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
       },
     );
+  }
+
+  String _familySubtitle() {
+    final account = syncAccount;
+    if (account == null) return tr('settings.familyOff');
+    final household = account.household;
+    return household == null
+        ? tr('settings.familySignedIn', {'name': account.name})
+        : tr('settings.familyHousehold', {
+            'household': household.name,
+            'name': account.name,
+          });
+  }
+
+  Future<void> _openFamilySync() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AccountScreen()),
+    );
+    if (mounted) _load();
   }
 
   /// "Not set" is the empty code in the dialog (stored as null).

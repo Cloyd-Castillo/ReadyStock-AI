@@ -96,7 +96,8 @@ class HistoryEntry {
 
 class AppNotification {
   final int id;
-  // low | out | available | expiry | forecast | waste | disaster_alert
+  // low | out | available | expiry | forecast | waste | disaster_alert |
+  // sync_conflict
   final String type;
   final String title;
   final String message;
@@ -216,6 +217,79 @@ class AppSettings {
       region: json['region'] as String?,
     );
   }
+}
+
+/// F8/F9: the signed-in account on this phone, without the token.
+class SyncAccount {
+  final String serverUrl;
+  final String email;
+  final String name;
+
+  /// Null until the user creates or joins a household.
+  final HouseholdInfo? household;
+
+  const SyncAccount({
+    required this.serverUrl,
+    required this.email,
+    required this.name,
+    this.household,
+  });
+
+  factory SyncAccount.fromJson(Map<String, dynamic> json) {
+    final household = json['household'];
+    return SyncAccount(
+      serverUrl: json['server_url'] as String,
+      email: json['email'] as String,
+      name: json['name'] as String,
+      household: household is Map
+          ? HouseholdInfo.fromJson(Map<String, dynamic>.from(household))
+          : null,
+    );
+  }
+}
+
+class HouseholdInfo {
+  final String name;
+  final String inviteCode;
+
+  /// `owner` or `member`.
+  final String role;
+  final List<HouseholdMember> members;
+
+  const HouseholdInfo({
+    required this.name,
+    required this.inviteCode,
+    required this.role,
+    this.members = const [],
+  });
+
+  factory HouseholdInfo.fromJson(Map<String, dynamic> json) => HouseholdInfo(
+    name: json['name'] as String,
+    inviteCode: json['invite_code'] as String,
+    role: json['role'] as String,
+    members: [
+      for (final m in (json['members'] as List?) ?? [])
+        HouseholdMember(
+          name: (m as Map)['name'] as String,
+          role: m['role'] as String,
+        ),
+    ],
+  );
+}
+
+class HouseholdMember {
+  final String name;
+  final String role;
+
+  const HouseholdMember({required this.name, required this.role});
+}
+
+/// F9: when this phone last synced and how much is waiting to be sent.
+class SyncStatus {
+  final DateTime? lastSyncedAt;
+  final int pending;
+
+  const SyncStatus({this.lastSyncedAt, this.pending = 0});
 }
 
 /// F7: when typhoon data was last read from GDACS.

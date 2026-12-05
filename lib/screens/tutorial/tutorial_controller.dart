@@ -87,7 +87,7 @@ abstract final class TutorialEvent {
 const String sampleTarget = 'sample';
 
 /// The tutorial. Phase 1 steps are version 1; Phase 2 (F7 typhoon alerts)
-/// added version 2. Later phases add steps with a higher [version].
+/// added version 2; Phase 3 (F8/F9 family sync) added version 3.
 const List<TutorialStep> tutorialSteps = [
   TutorialStep(
     id: 'language',
@@ -164,6 +164,14 @@ const List<TutorialStep> tutorialSteps = [
     target: 'setting-region',
   ),
   TutorialStep(
+    id: 'family',
+    section: 'family',
+    kind: TutorialStepKind.info,
+    version: 3,
+    place: TutorialPlace.settings,
+    target: 'setting-family',
+  ),
+  TutorialStep(
     id: 'help',
     section: 'help',
     kind: TutorialStepKind.info,
@@ -180,6 +188,7 @@ const List<String> replaySections = [
   'tabs',
   'readiness',
   'typhoon',
+  'family',
   'help',
 ];
 

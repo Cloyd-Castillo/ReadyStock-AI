@@ -23,6 +23,12 @@ Future<void> main() async {
   } on ApiException {
     // Unreadable data: start in English; the screens show the error.
   }
+  // Optional family sync: does nothing until the user signs in.
+  ApiService.sync = SyncEngine(
+    ApiService.instance,
+    SyncApi(),
+    SecureTokenStore(),
+  )..startAutoSync();
   runApp(const ReadyStockApp());
 }
 
@@ -238,6 +244,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         error = null;
       });
       _checkTyphoons();
+      _syncFamily();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -255,6 +262,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } on ApiException catch (e) {
       // The alerts could not be saved; say so instead of hiding it.
       if (mounted) showMessage(context, e.message);
+    }
+  }
+
+  /// F9: on open and refresh, in the background; offline is skipped quietly.
+  /// Reloads when the household's changes arrived.
+  Future<void> _syncFamily() async {
+    final synced = await ApiService.sync?.syncIfReady() ?? false;
+    if (!synced || !mounted) return;
+    try {
+      final result = await ApiService.instance.getDashboard();
+      final report = await ApiService.instance.getReadiness();
+      if (!mounted) return;
+      setState(() {
+        data = result;
+        readiness = report;
+      });
+    } on ApiException {
+      // Keep showing what is already on screen.
     }
   }
 

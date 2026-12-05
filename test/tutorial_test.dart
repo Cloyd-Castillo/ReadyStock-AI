@@ -122,10 +122,12 @@ void main() {
     test('the tutorial starts with language and ends with finish', () {
       expect(tutorialSteps.first.kind, TutorialStepKind.language);
       expect(tutorialSteps.last.kind, TutorialStepKind.finish);
-      // Phase 2 (F7) added the region step.
-      expect(currentTutorialVersion(), 2);
+      // Phase 2 (F7) added the region step; Phase 3 (F9) the family step.
+      expect(currentTutorialVersion(), 3);
       final region = tutorialSteps.singleWhere((s) => s.id == 'region');
       expect(region.version, 2);
+      final family = tutorialSteps.singleWhere((s) => s.id == 'family');
+      expect(family.version, 3);
       final sections = tutorialSteps.map((s) => s.section).toSet();
       expect(sections, containsAll(replaySections));
     });
@@ -190,6 +192,7 @@ void main() {
       'notifications',
       'readiness',
       'region',
+      'family',
       'help',
     ]) {
       expect(_card(id), findsOneWidget, reason: id);
@@ -218,9 +221,7 @@ void main() {
     expect(tutorial.running, isFalse);
   });
 
-  testWidgets("after an update, only the new typhoon step is shown", (
-    tester,
-  ) async {
+  testWidgets("after an update, only the new steps are shown", (tester) async {
     _phone(tester);
     // A user who finished the Phase 1 tutorial (version 1).
     final store = LocalStore(
@@ -235,10 +236,34 @@ void main() {
     expect(_key('setting-region'), findsOneWidget);
     await _tap(tester, _key('tutorial-next'));
 
+    expect(_card('family'), findsOneWidget);
+    expect(_key('setting-family'), findsOneWidget);
+    await _tap(tester, _key('tutorial-next'));
+
     expect(_card('finish'), findsOneWidget);
     await _tap(tester, _key('tutorial-finish'));
     expect(tutorial.running, isFalse);
-    expect((await store.getSettings()).tutorialVersionDone, 2);
+    expect((await store.getSettings()).tutorialVersionDone, 3);
+  });
+
+  testWidgets("after the Phase 2 update, only the family step is shown", (
+    tester,
+  ) async {
+    _phone(tester);
+    final store = LocalStore(
+      MemoryStorage()..value = '{"settings": {"tutorial_version_done": 2}}',
+    );
+    ApiService.instance = store;
+    await tester.pumpWidget(const ReadyStockApp());
+    await tester.pumpAndSettle();
+
+    expect(_card('family'), findsOneWidget);
+    expect(_card('region'), findsNothing);
+    await _tap(tester, _key('tutorial-next'));
+
+    expect(_card('finish'), findsOneWidget);
+    await _tap(tester, _key('tutorial-finish'));
+    expect((await store.getSettings()).tutorialVersionDone, 3);
   });
 
   testWidgets('choosing Filipino switches the tutorial too', (tester) async {

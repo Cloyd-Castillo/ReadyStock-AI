@@ -712,5 +712,135 @@ const Map<String, (String, String)> appStrings = {
     'Hindi pa nakatakda (abiso lang sa malalakas na bagyo)',
   ),
   'settings.selectRegion': ('Select Region', 'Piliin ang Rehiyon'),
+  // F8/F9 family sync
+  'settings.familySection': ('Family', 'Pamilya'),
+  'settings.family': ('Family Sync (optional)', 'Family Sync (opsyonal)'),
+  'settings.familyOff': (
+    'Share supplies with your household over Wi-Fi',
+    'Ibahagi ang supply sa sambahayan gamit ang Wi-Fi',
+  ),
+  'settings.familySignedIn': (
+    'Signed in as {name}',
+    'Naka-sign in bilang {name}',
+  ),
+  'settings.familyHousehold': (
+    '{household} (signed in as {name})',
+    '{household} (naka-sign in bilang {name})',
+  ),
+  'tutorial.family.title': ('Family Sync', 'Family Sync'),
+  'tutorial.family.body': (
+    'Optional: share your supplies, history and shopping list with your household. Everyone sees the same stock. The app works fully without it.',
+    'Opsyonal: ibahagi ang supply, kasaysayan at listahan ng bibilhin sa inyong sambahayan. Pare-pareho ang makikitang stock. Gumagana ang app kahit wala nito.',
+  ),
+  'help.section.family': ('Family Sync', 'Family Sync'),
+  'sync.conflictTitle': (
+    'Stock count conflict: please recount {name}',
+    'Hindi tugma ang bilang: pakibilang ulit ang {name}',
+  ),
+  'sync.conflictBody': (
+    'Your family used more than the count showed. Count what you have, then edit the quantity.',
+    'Mas marami ang nagamit ng pamilya kaysa sa nakatalang bilang. Bilangin ang mayroon, saka i-edit ang dami.',
+  ),
+  'family.title': ('Family Sync', 'Family Sync'),
+  'family.intro': (
+    'Optional. Share your supplies, usage history and shopping list with your household. The app works fully without an account.',
+    'Opsyonal. Ibahagi ang inyong supply, kasaysayan ng paggamit at listahan ng bibilhin sa sambahayan. Gumagana ang app kahit walang account.',
+  ),
+  'family.serverUrl': ('Server address', 'Address ng server'),
+  'family.serverHint': ('e.g. 192.168.1.10:3000', 'hal. 192.168.1.10:3000'),
+  'family.plainHttp': (
+    'This connection is not encrypted (demo setup). Use it only on your home Wi-Fi.',
+    'Hindi naka-encrypt ang koneksyong ito (pang-demo). Gamitin lang ito sa Wi-Fi ng inyong bahay.',
+  ),
+  'family.email': ('Email', 'Email'),
+  'family.name': ('Your name', 'Pangalan mo'),
+  'family.password': ('Password', 'Password'),
+  'family.signIn': ('Sign In', 'Mag-sign In'),
+  'family.register': ('Create Account', 'Gumawa ng Account'),
+  'family.haveAccount': ('I have an account', 'May account na ako'),
+  'family.newAccount': ('New account', 'Bagong account'),
+  'family.signOut': ('Sign Out', 'Mag-sign Out'),
+  'family.signedInAs': (
+    'Signed in as {name} ({email})',
+    'Naka-sign in bilang {name} ({email})',
+  ),
+  'family.noHousehold': (
+    'Create a household, or join one with the invite code from a family member.',
+    'Gumawa ng sambahayan, o sumali gamit ang invite code mula sa kapamilya.',
+  ),
+  'family.householdName': ('Household name', 'Pangalan ng sambahayan'),
+  'family.create': ('Create Household', 'Gumawa ng Sambahayan'),
+  'family.inviteCode': ('Invite code', 'Invite code'),
+  'family.join': ('Join', 'Sumali'),
+  'family.household': ('Household: {name}', 'Sambahayan: {name}'),
+  'family.shareCode': (
+    'Invite code for your family: {code}',
+    'Invite code para sa pamilya: {code}',
+  ),
+  'family.copyCode': ('Copy invite code', 'Kopyahin ang invite code'),
+  'family.codeCopied': ('Invite code copied.', 'Nakopya ang invite code.'),
+  'family.members': ('Members', 'Mga miyembro'),
+  'family.owner': ('{name} (owner)', '{name} (may-ari)'),
+  'family.syncNow': ('Sync Now', 'I-sync Ngayon'),
+  'family.synced': ('Up to date.', 'Updated na.'),
+  'family.lastSynced': ('Last synced: {time}', 'Huling na-sync: {time}'),
+  'family.neverSynced': ('Not synced yet', 'Hindi pa na-sync'),
+  'family.pending': (
+    'Changes waiting to be sent: {count}',
+    'Mga pagbabagong naghihintay ipadala: {count}',
+  ),
+  'family.leave': ('Leave Household', 'Umalis sa Sambahayan'),
+  'family.leaveTitle': ('Leave household?', 'Umalis sa sambahayan?'),
+  'family.leaveBody': (
+    'This phone keeps a copy of the supplies, but changes are no longer shared.',
+    'Mananatili sa phone na ito ang kopya ng supply, pero hindi na maibabahagi ang mga pagbabago.',
+  ),
+  'family.error.offline': (
+    "Can't reach the server. Check that this phone is on the same Wi-Fi, the server address is right, and the server is running.",
+    'Hindi maabot ang server. Tiyaking nasa parehong Wi-Fi ang phone, tama ang address ng server, at tumatakbo ang server.',
+  ),
+  'family.error.badUrl': (
+    'Enter the server address, e.g. 192.168.1.10:3000.',
+    'Ilagay ang address ng server, hal. 192.168.1.10:3000.',
+  ),
+  'family.error.signedOut': ('Please sign in again.', 'Pakisign-in ulit.'),
+  'family.error.badLogin': (
+    'Email or password is incorrect.',
+    'Mali ang email o password.',
+  ),
+  'family.error.emailTaken': (
+    'An account with this email already exists. Sign in instead.',
+    'May account na sa email na ito. Mag-sign in na lang.',
+  ),
+  'family.error.badCode': (
+    'No household has this invite code.',
+    'Walang sambahayan na may ganitong invite code.',
+  ),
+  'family.error.household': (
+    'Your household changed on another phone. Open Family Sync again.',
+    'Nagbago ang sambahayan mo sa ibang phone. Buksan ulit ang Family Sync.',
+  ),
+  'family.error.tooMany': (
+    'Too many attempts. Try again in a few minutes.',
+    'Masyadong maraming subok. Subukan ulit pagkalipas ng ilang minuto.',
+  ),
+  'family.error.invalid': (
+    'Check what you entered and try again.',
+    'Suriin ang inilagay mo at subukan ulit.',
+  ),
+  'family.error.server': (
+    'The server had a problem. Try again later.',
+    'Nagkaproblema ang server. Subukan ulit mamaya.',
+  ),
+  'family.error.email': ('Enter a valid email.', 'Maglagay ng tamang email.'),
+  'family.error.password': (
+    'Use 8 to 128 characters.',
+    'Gumamit ng 8 hanggang 128 character.',
+  ),
+  'family.error.name': ('Enter a name.', 'Maglagay ng pangalan.'),
+  'family.error.code': (
+    'Enter the 6-character code.',
+    'Ilagay ang 6-character na code.',
+  ),
   'settings.regionNone': ('Not set', 'Hindi nakatakda'),
 };

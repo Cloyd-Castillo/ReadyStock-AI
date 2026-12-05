@@ -2,7 +2,7 @@
 //
 // Same i18n system as strings.dart: tr('guide.<id>.title') etc. Explanations
 // are in plain words; the formulas stay in the paper. Phase 2 added typhoon
-// alerts; Phase 3 adds accounts and sync to these lists.
+// alerts; Phase 3 added family sync.
 
 /// Guide pages, in the order shown: `guide.<id>.title` / `.body`.
 const List<String> helpGuides = [
@@ -16,6 +16,7 @@ const List<String> helpGuides = [
   'rations',
   'notifications',
   'typhoon',
+  'sync',
   'history',
   'settings',
 ];
@@ -31,6 +32,9 @@ const List<String> helpFaqs = [
   'language',
   'sample',
   'typhoon',
+  'syncSetup',
+  'syncFailed',
+  'syncConflict',
 ];
 
 /// key -> (English, Filipino).
@@ -91,6 +95,11 @@ const Map<String, (String, String)> helpStrings = {
   'guide.typhoon.body': (
     'Choose your region in Settings. When the app opens or you pull down to refresh the Readiness screen, and you are online, it checks for tropical cyclones (at most once an hour). If one is within about 500 km of your region, or is a strong storm (orange or red alert) for the Philippines, you get a notification with your readiness score and a button to turn on Disaster Mode. The data comes from GDACS, an international alert service; always check PAGASA for official advisories. Without internet the check is skipped, and everything else still works.',
     'Piliin ang inyong rehiyon sa Settings. Kapag binuksan ang app o hinila pababa ang Readiness screen para i-refresh, at may internet, sinusuri nito kung may bagyo (hanggang isang beses kada oras). Kapag may bagyong nasa mga 500 km mula sa inyong rehiyon, o malakas na bagyo (kahel o pulang alerto) para sa Pilipinas, makakatanggap ka ng abiso na may readiness score at button para i-on ang Disaster Mode. Galing ang data sa GDACS, isang pandaigdigang serbisyo ng alerto; laging tingnan ang PAGASA para sa opisyal na abiso. Kapag walang internet, nilalaktawan ang pagsuri, at gumagana pa rin ang lahat ng iba pa.',
+  ),
+  'guide.sync.title': ('Family Sync', 'Family Sync'),
+  'guide.sync.body': (
+    'Optional. A family member runs the ReadyStock server on a laptop; everyone connects on the same Wi-Fi. In Settings, Family Sync, enter the server address, then sign in or create an account. One person creates a household and shares its 6-character invite code; the others join with it. Supplies, usage history and the shopping list are then shared: everyone sees the same stock. The app syncs when it opens, a few seconds after each change, and when you tap Sync Now. Offline changes wait on the phone and are sent later. Items with the same name become one item. Leaving the household keeps a copy on your phone.',
+    'Opsyonal. Patatakbuhin ng isang kapamilya ang ReadyStock server sa laptop; kokonekta ang lahat sa parehong Wi-Fi. Sa Settings, Family Sync, ilagay ang address ng server, saka mag-sign in o gumawa ng account. Gagawa ng sambahayan ang isang tao at ibabahagi ang 6-character na invite code nito; sasali ang iba gamit ito. Pagkatapos, magkakapareho na ang supply, kasaysayan ng paggamit at listahan ng bibilhin: pare-pareho ang makikitang stock. Nagsi-sync ang app kapag binuksan, ilang segundo pagkatapos ng bawat pagbabago, at kapag pinindot ang I-sync Ngayon. Ang mga pagbabago habang offline ay naghihintay sa phone at ipapadala mamaya. Nagiging iisang item ang mga item na magkapareho ang pangalan. Kapag umalis sa sambahayan, may kopya pa ring maiiwan sa phone mo.',
   ),
   'guide.history.title': ('Usage history', 'Kasaysayan ng paggamit'),
   'guide.history.body': (
@@ -171,5 +180,29 @@ const Map<String, (String, String)> helpStrings = {
   'faq.typhoon.a': (
     'The check needs internet and runs at most once an hour. Set your region in Settings; without one, only strong storms for the Philippines are shown. Notifications must be on. The Readiness screen shows when it last checked. Always follow PAGASA advisories, even without an alert in the app.',
     'Kailangan ng internet ang pagsuri at hanggang isang beses lang kada oras ito ginagawa. Itakda ang inyong rehiyon sa Settings; kapag wala, malalakas na bagyo lang para sa Pilipinas ang ipinapakita. Dapat naka-on ang mga abiso. Makikita sa Readiness screen kung kailan ito huling sumuri. Laging sundin ang abiso ng PAGASA, kahit walang alerto sa app.',
+  ),
+  'faq.syncSetup.q': (
+    'How do we set up the Family Sync server?',
+    'Paano i-set up ang server ng Family Sync?',
+  ),
+  'faq.syncSetup.a': (
+    'One person runs the ReadyStock server on a laptop at home (the steps are in the app\'s README). The laptop shows its Wi-Fi address, for example 192.168.1.10. On each phone, on the same Wi-Fi, go to Settings, Family Sync, and enter that address with :3000. To test, open http://192.168.1.10:3000/api/health in the phone\'s browser: it should say "ok". The connection is not encrypted, so use it only on your home Wi-Fi.',
+    'Patatakbuhin ng isang tao ang ReadyStock server sa laptop sa bahay (nasa README ng app ang mga hakbang). Ipapakita ng laptop ang address nito sa Wi-Fi, halimbawa 192.168.1.10. Sa bawat phone na nasa parehong Wi-Fi, pumunta sa Settings, Family Sync, at ilagay ang address na iyon kasama ang :3000. Para subukan, buksan ang http://192.168.1.10:3000/api/health sa browser ng phone: dapat "ok" ang lalabas. Hindi naka-encrypt ang koneksyon, kaya gamitin lang ito sa Wi-Fi ng inyong bahay.',
+  ),
+  'faq.syncFailed.q': (
+    'Why does Family Sync not connect?',
+    'Bakit hindi kumokonekta ang Family Sync?',
+  ),
+  'faq.syncFailed.a': (
+    'The phone and the laptop running the server must be on the same Wi-Fi, and the server must be running. Check the server address in Family Sync (for example 192.168.1.10:3000) and that the laptop firewall allows it. Your changes are kept on the phone and sent once it connects. "Clear Data" in Settings clears this phone only, not the household.',
+    'Dapat nasa parehong Wi-Fi ang phone at ang laptop na nagpapatakbo ng server, at dapat tumatakbo ang server. Suriin ang address ng server sa Family Sync (halimbawa 192.168.1.10:3000) at na pinapayagan ito ng firewall ng laptop. Nakatago sa phone ang mga pagbabago mo at ipapadala kapag nakakonekta na. Ang "Burahin ang Data" sa Settings ay para sa phone na ito lang, hindi sa buong sambahayan.',
+  ),
+  'faq.syncConflict.q': (
+    'Why did I get a "stock count conflict" notice?',
+    'Bakit may abisong "hindi tugma ang bilang"?',
+  ),
+  'faq.syncConflict.a': (
+    'Two phones used more of an item than the household had, for example both deducted the last bottles while offline. The app shows 0 instead of a negative amount. Count what you really have and edit the item to the right quantity.',
+    'Mas marami ang nagamit ng dalawang phone kaysa sa mayroon ang sambahayan, halimbawa pareho silang nagbawas ng huling bote habang offline. 0 ang ipinapakita ng app sa halip na negatibong dami. Bilangin kung ilan talaga ang mayroon kayo at i-edit ang item sa tamang dami.',
   ),
 };

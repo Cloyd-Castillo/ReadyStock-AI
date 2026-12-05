@@ -3,6 +3,7 @@
 // data is saved on the phone. Pure Dart (no Flutter imports) so it is easy to test.
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import '../models/models.dart';
 import '../utils/format.dart';
@@ -11,6 +12,8 @@ import 'forecast.dart';
 import 'insights.dart';
 import 'ration_planner.dart';
 import 'typhoon.dart';
+
+part 'store_sync.dart';
 
 /// Where the F7 typhoon check gets storm data (GDACS in the app, a fake in
 /// tests). Throws [TyphoonUnavailable] when it cannot.
@@ -139,6 +142,25 @@ class LocalStore {
   /// F7: the check in progress, so two screens do not fetch at once.
   Future<int>? _typhoonCheck;
 
+  // ---- F9 family sync state (see store_sync.dart) ---------------------------
+
+  /// Last server sequence number this phone has seen.
+  int _syncCursor = 0;
+  String? _lastSyncedAt;
+
+  /// Account and household shown on the Family sync screen (no secrets: the
+  /// token is kept in secure storage, not here). Null when signed out.
+  Map<String, dynamic>? _syncAccount;
+
+  /// Deleted supplies and shopping items not yet sent to the server.
+  List<Map<String, dynamic>> _supplyDeletes = [];
+  List<Map<String, dynamic>> _shoppingDeletes = [];
+
+  /// Restock ticks not yet sent: supply uid -> {checked, updated_at}.
+  Map<String, Map<String, dynamic>> _tickChanges = {};
+
+  final List<void Function()> _changeListeners = [];
+
   Future<void> _ensureLoaded() async {
     if (_loaded) return;
     _loading ??= _load();
@@ -177,12 +199,26 @@ class LocalStore {
         };
         _nextShoppingId = data['next_shopping_id'] as int? ?? 1;
         _typhoonCheckedAt = data['typhoon_checked_at'] as String?;
+        _syncCursor = data['sync_cursor'] as int? ?? 0;
+        _lastSyncedAt = data['last_synced_at'] as String?;
+        final account = data['sync_account'];
+        _syncAccount = account is Map
+            ? Map<String, dynamic>.from(account)
+            : null;
+        _supplyDeletes = _rows(data['supply_deletes']);
+        _shoppingDeletes = _rows(data['shopping_deletes']);
+        _tickChanges = {
+          for (final MapEntry(:key, :value)
+              in ((data['tick_changes'] as Map?) ?? {}).entries)
+            key as String: Map<String, dynamic>.from(value as Map),
+        };
       } catch (_) {
         // Do not overwrite data we could not read.
         throw ApiException(_t('error.unreadable'));
       }
     }
     _loaded = true;
+    if (_ensureSyncIds()) await _save();
   }
 
   Future<void> _save() async {
@@ -199,6 +235,12 @@ class LocalStore {
         'shopping_checked': _shoppingChecked.toList()..sort(),
         'next_shopping_id': _nextShoppingId,
         'typhoon_checked_at': _typhoonCheckedAt,
+        'sync_cursor': _syncCursor,
+        'last_synced_at': _lastSyncedAt,
+        'sync_account': _syncAccount,
+        'supply_deletes': _supplyDeletes,
+        'shopping_deletes': _shoppingDeletes,
+        'tick_changes': _tickChanges,
       }),
     );
   }
@@ -548,7 +590,10 @@ class LocalStore {
   }) {
     _history.add({
       'id': _nextHistoryId++,
+      'uid': _newUid(),
       'supply_id': supply['id'],
+      'supply_uid': supply['uid'],
+      'synced': false,
       'supply_name': supply['name'],
       'type': type,
       'amount': amount,
@@ -673,17 +718,20 @@ class LocalStore {
     final ts = _nowIso();
     final row = <String, dynamic>{
       'id': _nextSupplyId++,
+      'uid': _newUid(),
       ...data,
       'icon':
           data['icon'] ??
           _inferIcon(data['name'] as String, data['category'] as String),
       'created_at': ts,
       'updated_at': ts,
+      'dirty': true,
     };
     _supplies.add(row);
     _recordHistory(row, 'added', row['quantity'] as int, source: sourceCreate);
     _notifyStockChange(null, row);
     await _save();
+    _localChanged();
     return _toSupply(row);
   }
 
@@ -703,10 +751,18 @@ class LocalStore {
       ...before,
       ...patch,
       'updated_at': _nowIso(),
+      'dirty': true,
     };
     _supplies[index] = after;
 
-    final delta = (after['quantity'] as int) - (before['quantity'] as int);
+    // In a household the count is the sum of everyone's events, so a recount
+    // is measured from that sum (it may be below zero after a conflict).
+    final counted = _inHousehold
+        ? _historyTotal(before['uid'] as String)
+        : before['quantity'] as int;
+    final delta = patch.containsKey('quantity')
+        ? (after['quantity'] as int) - counted
+        : 0;
     if (delta != 0) {
       _recordHistory(
         after,
@@ -717,19 +773,22 @@ class LocalStore {
     }
     _notifyStockChange(before, after);
     await _save();
+    _localChanged();
     return _toSupply(after);
   }
 
   Future<void> deleteSupply(int id) async {
     await _ensureLoaded();
     final index = _findIndex(id);
-    _supplies.removeAt(index);
+    final row = _supplies.removeAt(index);
     // History is kept (just unlinked); notifications about the item are removed.
     for (final h in _history) {
       if (h['supply_id'] == id) h['supply_id'] = null;
     }
     _notifications.removeWhere((n) => n['supply_id'] == id);
+    _queueSupplyDelete(row);
     await _save();
+    _localChanged();
   }
 
   Future<Supply> _adjust(int id, String type, int amount) async {
@@ -747,7 +806,12 @@ class LocalStore {
         status: 409,
       );
     }
-    final quantity = type == 'added' ? current + amount : current - amount;
+    // In a household the count follows everyone's events (never below 0).
+    final base = _inHousehold
+        ? _historyTotal(before['uid'] as String)
+        : current;
+    final next = type == 'added' ? base + amount : base - amount;
+    final quantity = _inHousehold ? math.max(0, next) : next;
     if (quantity > _maxNumber) {
       throw ApiException(_t('error.limit'), status: 409);
     }
@@ -761,6 +825,7 @@ class LocalStore {
     _recordHistory(after, type, amount, source: sourceAdjust);
     _notifyStockChange(before, after);
     await _save();
+    _localChanged();
     return _toSupply(after);
   }
 
@@ -1297,6 +1362,11 @@ class LocalStore {
     _nextNotificationId = 1;
     _nextShoppingId = 1;
     _typhoonCheckedAt = null;
+    // This phone only: the next sync brings the household's data back.
+    _syncCursor = 0;
+    _supplyDeletes = [];
+    _shoppingDeletes = [];
+    _tickChanges = {};
     await _save();
   }
 
@@ -1357,15 +1427,20 @@ class LocalStore {
         );
       }
     }
+    final now = _nowIso();
     final row = <String, dynamic>{
       'id': _nextShoppingId++,
+      'uid': _newUid(),
       'name': name,
       'quantity': quantity,
       'checked': false,
-      'created_at': _nowIso(),
+      'created_at': now,
+      'updated_at': now,
+      'dirty': true,
     };
     _shopping.add(row);
     await _save();
+    _localChanged();
     return _manualShoppingItem(row);
   }
 
@@ -1375,32 +1450,43 @@ class LocalStore {
     final manual = _shoppingKeyId(key, 'manual-');
     final supply = _shoppingKeyId(key, 'supply-');
     if (manual != null) {
-      _shoppingRow(manual)['checked'] = checked;
+      _shoppingRow(manual)
+        ..['checked'] = checked
+        ..['updated_at'] = _nowIso()
+        ..['dirty'] = true;
     } else if (supply != null) {
       final restock = (await getReadiness()).restock;
       if (!restock.any((i) => i.supplyId == supply)) {
         throw ApiException(_t('error.notOnList'), status: 404);
       }
       checked ? _shoppingChecked.add(supply) : _shoppingChecked.remove(supply);
+      _queueTick(supply, checked);
     } else {
       throw ApiException(_t('error.notOnList'), status: 404);
     }
     await _save();
+    _localChanged();
   }
 
   /// Removes an item the user added. Restock items leave the list by
   /// restocking them.
   Future<void> removeShoppingItem(int manualId) async {
     await _ensureLoaded();
-    _shopping.remove(_shoppingRow(manualId));
+    final row = _shoppingRow(manualId);
+    _shopping.remove(row);
+    _queueShoppingDelete(row);
     await _save();
+    _localChanged();
   }
 
   /// Removes every ticked item the user added.
   Future<void> clearCheckedShopping() async {
     await _ensureLoaded();
+    final ticked = _shopping.where((r) => r['checked'] == true).toList();
     _shopping.removeWhere((r) => r['checked'] == true);
+    ticked.forEach(_queueShoppingDelete);
     await _save();
+    _localChanged();
   }
 
   int? _shoppingKeyId(String key, String prefix) => key.startsWith(prefix)
