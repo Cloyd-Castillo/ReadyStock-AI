@@ -6,8 +6,10 @@ import 'package:ready_stock/screens/add_supply_screen.dart';
 import 'package:ready_stock/screens/item_details_screen.dart';
 import 'package:ready_stock/screens/settings_screen.dart';
 
+import 'support/storage.dart';
+
 LocalStore _freshStore() {
-  final store = LocalStore(MemoryStorage());
+  final store = LocalStore(tutorialDoneStorage());
   ApiService.instance = store;
   return store;
 }

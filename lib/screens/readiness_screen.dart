@@ -5,6 +5,7 @@ import '../api/api_service.dart';
 import '../models/models.dart';
 import '../utils/insight_text.dart';
 import '../utils/shopping_text.dart';
+import '../utils/strings.dart';
 import '../utils/ui_helpers.dart';
 import 'item_details_screen.dart';
 
@@ -110,10 +111,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     if (text == null) return;
     await Clipboard.setData(ClipboardData(text: text));
     if (mounted) {
-      showMessage(
-        context,
-        'Shopping list copied. Paste it in a message to share it.',
-      );
+      showMessage(context, tr('shopping.copied'));
     }
   }
 
@@ -150,7 +148,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
       appBar: AppBar(
         backgroundColor: kNavy,
         foregroundColor: Colors.white,
-        title: const Text('Readiness'),
+        title: Text(tr('readiness.title')),
         centerTitle: true,
       ),
       body: _buildBody(),
@@ -162,10 +160,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     if (error != null || report == null) {
-      return ErrorView(
-        message: error ?? 'Something went wrong.',
-        onRetry: _load,
-      );
+      return ErrorView(message: error ?? tr('common.error'), onRetry: _load);
     }
     final r = report!;
 
@@ -203,13 +198,13 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
           Icons.warning_amber_rounded,
           color: r.disasterMode ? kRed : kNavy,
         ),
-        title: const Text(
-          'Disaster Mode',
-          style: TextStyle(fontWeight: FontWeight.bold, color: kNavy),
+        title: Text(
+          tr('disaster.title'),
+          style: const TextStyle(fontWeight: FontWeight.bold, color: kNavy),
         ),
-        subtitle: const Text(
-          'Turn on during an emergency to get a daily ration plan.',
-          style: TextStyle(fontSize: 12, color: Colors.black54),
+        subtitle: Text(
+          tr('disaster.subtitle'),
+          style: const TextStyle(fontSize: 12, color: Colors.black54),
         ),
       ),
     );
@@ -218,7 +213,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
   List<Widget> _buildReliefPlan(ReadinessReport r) {
     final days = reliefDays ?? r.targetDays;
     return [
-      const _SectionTitle('Relief Plan', key: ValueKey('section-relief')),
+      _SectionTitle(tr('relief.title'), key: const ValueKey('section-relief')),
       _ReliefDaysStepper(
         days: days,
         onMinus: days > _minReliefDays
@@ -230,10 +225,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
       ),
       const SizedBox(height: 10),
       if (plan == null)
-        const _EmptyNote(
-          'Set the daily need per person on your Water and Food supplies '
-          'to get a ration plan.',
-        )
+        _EmptyNote(tr('relief.setNeeds'))
       else
         _RationPlanView(plan: plan!),
     ];
@@ -246,15 +238,17 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
         .where((i) => !planned.contains(i.supplyId))
         .toList();
     return [
-      const _SectionTitle('Make It Last', key: ValueKey('section-rations')),
+      _SectionTitle(
+        tr('rations.title'),
+        key: const ValueKey('section-rations'),
+      ),
       if (rations.isEmpty)
-        _EmptyNote('Other supplies should last ${dayCountText(r.targetDays)}.')
+        _EmptyNote(tr('rations.allLast', {'days': dayCountText(r.targetDays)}))
       else
         for (final i in rations)
           _ItemRow(
             insight: i,
-            subtitle:
-                '${i.quantity} ${i.unit} left · ${daysLeftText(i.daysLeft)}',
+            subtitle: '${_leftText(i)} · ${daysLeftText(i.daysLeft)}',
             trailing: _rationText(i),
             trailingColor: kRed,
             onTap: () => _openItem(i.supplyId),
@@ -264,12 +258,14 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
 
   List<Widget> _buildUrgent(ReadinessReport r) {
     return [
-      const _SectionTitle('Most Urgent', key: ValueKey('section-urgent')),
+      _SectionTitle(tr('urgent.title'), key: const ValueKey('section-urgent')),
       for (final i in r.urgent.take(_urgentShown))
         _ItemRow(
           insight: i,
-          subtitle: '${i.priority} · ${i.quantity} ${i.unit} left',
-          trailing: i.quantity == 0 ? 'Out of stock' : daysLeftText(i.daysLeft),
+          subtitle: '${trLabel(i.priority)} · ${_leftText(i)}',
+          trailing: i.quantity == 0
+              ? tr('insight.outOfStock')
+              : daysLeftText(i.daysLeft),
           trailingColor: kRed,
           onTap: () => _openItem(i.supplyId),
         ),
@@ -280,7 +276,10 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     final anyOpen = shopping.any((i) => !i.checked);
     final anyManualChecked = shopping.any((i) => i.isManual && i.checked);
     return [
-      const _SectionTitle('Shopping List', key: ValueKey('section-shopping')),
+      _SectionTitle(
+        tr('shopping.title'),
+        key: const ValueKey('section-shopping'),
+      ),
       Wrap(
         spacing: 8,
         children: [
@@ -288,13 +287,13 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
             key: const ValueKey('shopping-add'),
             onPressed: _addShoppingItem,
             icon: const Icon(Icons.add),
-            label: const Text('Add Item'),
+            label: Text(tr('shopping.add')),
           ),
           TextButton.icon(
             key: const ValueKey('shopping-share'),
             onPressed: anyOpen ? _shareShopping : null,
             icon: const Icon(Icons.copy),
-            label: const Text('Copy to Share'),
+            label: Text(tr('shopping.copy')),
           ),
           if (anyManualChecked)
             TextButton.icon(
@@ -302,17 +301,18 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
               onPressed: () =>
                   _updateShopping(ApiService.instance.clearCheckedShopping),
               icon: const Icon(Icons.done_all),
-              label: const Text('Clear Checked'),
+              label: Text(tr('shopping.clear')),
             ),
         ],
       ),
       if (r.restock.isEmpty)
         _EmptyNote(
           r.score == null
-              ? 'Set the daily need per person on your supplies to see '
-                    'what to buy.'
-              : 'Nothing to restock for ${peopleText(r.householdSize)} '
-                    'for ${dayCountText(r.targetDays)}.',
+              ? tr('shopping.setNeeds')
+              : tr('shopping.nothing', {
+                  'people': peopleText(r.householdSize),
+                  'days': dayCountText(r.targetDays),
+                }),
         ),
       for (final item in shopping)
         _ShoppingRow(
@@ -333,16 +333,19 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
 
   List<Widget> _buildWaste(ReadinessReport r) {
     return [
-      const _SectionTitle('Use First', key: ValueKey('section-waste')),
+      _SectionTitle(tr('waste.title'), key: const ValueKey('section-waste')),
       for (final i in r.wasteRisk)
         _ItemRow(
           insight: i,
           subtitle: i.isExpired
-              ? 'Expired'
-              : 'Expires in ${dayCountText(i.daysToExpiry ?? 0)}',
-          trailing:
-              '${formatAmount(i.wasteRisk.ceilToDouble())} ${i.unit} '
-              'may go to waste',
+              ? tr('waste.expired')
+              : tr('waste.expiresIn', {
+                  'days': dayCountText(i.daysToExpiry ?? 0),
+                }),
+          trailing: tr('waste.amount', {
+            'amount': formatAmount(i.wasteRisk.ceilToDouble()),
+            'unit': trLabel(i.unit),
+          }),
           trailingColor: const Color(0xFFE5A13A),
           onTap: () => _openItem(i.supplyId),
         ),
@@ -351,16 +354,19 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
 
   List<Widget> _buildDaysLeft(ReadinessReport r) {
     return [
-      const _SectionTitle('Days Left', key: ValueKey('section-days-left')),
+      _SectionTitle(
+        tr('daysLeft.title'),
+        key: const ValueKey('section-days-left'),
+      ),
       if (r.items.isEmpty)
-        const _EmptyNote('No supplies yet.')
+        _EmptyNote(tr('daysLeft.empty'))
       else
         for (final i in r.items)
           _ItemRow(
             insight: i,
             subtitle: dailyUsageText(i.dailyUsage, i.unit),
             trailing: i.quantity == 0
-                ? 'Out of stock'
+                ? tr('insight.outOfStock')
                 : daysLeftText(i.daysLeft),
             trailingColor: i.forecastLow || i.quantity == 0 ? kRed : kNavy,
             onTap: () => _openItem(i.supplyId),
@@ -370,8 +376,14 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
 
   static String _rationText(ItemInsight i) {
     final perDay = i.rationPerDay ?? 0;
-    return perDay >= 1 ? 'Use $perDay ${i.unit} a day' : 'Less than 1 a day';
+    return perDay >= 1
+        ? tr('rations.perDay', {'amount': perDay, 'unit': trLabel(i.unit)})
+        : tr('rations.lessThanOne');
   }
+
+  /// "6 Bottles left".
+  static String _leftText(ItemInsight i) =>
+      tr('insight.left', {'amount': i.quantity, 'unit': trLabel(i.unit)});
 }
 
 class _ScoreHeader extends StatelessWidget {
@@ -415,7 +427,7 @@ class _ScoreHeader extends StatelessWidget {
             ),
           ),
           Text(
-            'Ready for $people for $days',
+            tr('score.readyFor', {'people': people, 'days': days}),
             style: const TextStyle(fontSize: 14, color: Colors.black54),
           ),
           const SizedBox(height: 12),
@@ -431,11 +443,10 @@ class _ScoreHeader extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             score == null
-                ? 'Set the daily need per person on your supplies to see '
-                      'how ready you are.'
+                ? tr('readiness.setNeeds')
                 : report.warning
-                ? 'Below 70%. Restock the items below.'
-                : 'Good. Keep your supplies topped up.',
+                ? tr('score.low')
+                : tr('score.good'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -444,9 +455,9 @@ class _ScoreHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Change household size and days in Settings.',
-            style: TextStyle(fontSize: 11, color: Colors.black45),
+          Text(
+            tr('score.settingsHint'),
+            style: const TextStyle(fontSize: 11, color: Colors.black45),
           ),
         ],
       ),
@@ -563,10 +574,13 @@ class _ReliefDaysStepper extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         child: Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Relief expected in',
-                style: TextStyle(fontWeight: FontWeight.bold, color: kNavy),
+                tr('relief.expectedIn'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: kNavy,
+                ),
               ),
             ),
             IconButton(
@@ -612,9 +626,8 @@ class _RationPlanView extends StatelessWidget {
       children: [
         _EmptyNote(
           full
-              ? 'Full rations every day until relief.'
-              : 'Smallest cuts that last until relief, for '
-                    '${peopleText(plan.householdSize)}.',
+              ? tr('relief.full')
+              : tr('relief.cuts', {'people': peopleText(plan.householdSize)}),
         ),
         const SizedBox(height: 8),
         for (final step in plan.steps) _buildStep(step),
@@ -624,8 +637,8 @@ class _RationPlanView extends StatelessWidget {
 
   Widget _buildStep(RationStep step) {
     final title = step.firstDay == step.lastDay
-        ? 'Day ${step.firstDay}'
-        : 'Day ${step.firstDay}–${step.lastDay}';
+        ? tr('relief.day', {'day': step.firstDay})
+        : tr('relief.days', {'from': step.firstDay, 'to': step.lastDay});
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
@@ -656,8 +669,12 @@ class _RationPlanView extends StatelessWidget {
 
   String _amountText(RationPlanItem item, int percent) {
     final amount = plan.householdSize * item.perPersonDaily * percent / 100;
-    return '${item.name}: ${formatAmount(amount)} ${item.unit} a day '
-        '($percent%)';
+    return tr('relief.amount', {
+      'name': item.name,
+      'amount': formatAmount(amount),
+      'unit': trLabel(item.unit),
+      'percent': percent,
+    });
   }
 
   Widget _buildNoPlan() {
@@ -671,15 +688,18 @@ class _RationPlanView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'No plan lasts ${dayCountText(plan.reliefDays)}, even at half '
-            'rations. Restock needed.',
+            tr('relief.none', {'days': dayCountText(plan.reliefDays)}),
             style: const TextStyle(fontWeight: FontWeight.bold, color: kRed),
           ),
           const SizedBox(height: 4),
           for (final item in plan.shortItems)
             Text(
-              '${item.name}: have ${item.quantity} ${item.unit}, need at '
-              'least ${_minimumNeed(item)}',
+              tr('relief.short', {
+                'name': item.name,
+                'have': item.quantity,
+                'unit': trLabel(item.unit),
+                'need': _minimumNeed(item),
+              }),
               style: const TextStyle(fontSize: 13, color: Colors.black87),
             ),
         ],
@@ -714,9 +734,13 @@ class _ShoppingRow extends StatelessWidget {
     final done = item.checked;
     final subtitle = item.isManual
         ? (item.amount == null
-              ? 'Added by you'
-              : 'Added by you · ${item.amount}')
-        : 'Have ${item.have}, need ${formatAmount(item.need ?? 0)} ${item.unit}';
+              ? tr('shopping.added')
+              : '${tr('shopping.added')} · ${item.amount}')
+        : tr('shopping.haveNeed', {
+            'have': item.have,
+            'need': formatAmount(item.need ?? 0),
+            'unit': trLabel(item.unit ?? ''),
+          });
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -746,13 +770,13 @@ class _ShoppingRow extends StatelessWidget {
           trailing: onRemove != null
               ? IconButton(
                   key: ValueKey('shopping-remove-${item.key}'),
-                  tooltip: 'Remove',
+                  tooltip: tr('common.remove'),
                   onPressed: onRemove,
                   icon: const Icon(Icons.close),
                   color: Colors.black54,
                 )
               : Text(
-                  'Buy ${item.amount}',
+                  tr('shopping.buy', {'amount': item.amount}),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -788,7 +812,7 @@ class _AddShoppingDialogState extends State<_AddShoppingDialog> {
 
   void _submit() {
     if (_name.text.trim().isEmpty) {
-      setState(() => _nameError = 'Enter a name');
+      setState(() => _nameError = tr('shopping.nameRequired'));
       return;
     }
     Navigator.pop(context, {
@@ -800,7 +824,7 @@ class _AddShoppingDialogState extends State<_AddShoppingDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add to Shopping List'),
+      title: Text(tr('shopping.dialogTitle')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -811,8 +835,8 @@ class _AddShoppingDialogState extends State<_AddShoppingDialog> {
             maxLength: 100,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              labelText: 'Item',
-              hintText: 'e.g. AA Batteries',
+              labelText: tr('shopping.itemLabel'),
+              hintText: tr('shopping.itemHint'),
               errorText: _nameError,
             ),
           ),
@@ -821,7 +845,9 @@ class _AddShoppingDialogState extends State<_AddShoppingDialog> {
             controller: _quantity,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: 'Quantity (opt.)'),
+            decoration: InputDecoration(
+              labelText: tr('shopping.quantityLabel'),
+            ),
             onSubmitted: (_) => _submit(),
           ),
         ],
@@ -829,9 +855,9 @@ class _AddShoppingDialogState extends State<_AddShoppingDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('common.cancel')),
         ),
-        TextButton(onPressed: _submit, child: const Text('Add')),
+        TextButton(onPressed: _submit, child: Text(tr('common.add'))),
       ],
     );
   }

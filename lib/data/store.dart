@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import '../models/models.dart';
 import '../utils/format.dart';
+import '../utils/strings.dart';
 import 'forecast.dart';
 import 'insights.dart';
 import 'ration_planner.dart';
@@ -156,7 +157,7 @@ class LocalStore {
         _nextShoppingId = data['next_shopping_id'] as int? ?? 1;
       } catch (_) {
         // Do not overwrite data we could not read.
-        throw const ApiException('Saved data could not be read.');
+        throw ApiException(_t('error.unreadable'));
       }
     }
     _loaded = true;
@@ -199,11 +200,27 @@ class LocalStore {
     return 'default';
   }
 
+  /// Language for text the store writes (notifications, history, errors).
+  String get _language => _settings['language'] as String? ?? english;
+
+  String _t(String key, [Map<String, Object?> args = const {}]) =>
+      translate(_language, key, args);
+
+  String _label(String value) => translateLabel(_language, value);
+
   String _historyTitle(String type, int amount, String unit, String name) {
-    final verb = type == 'added' ? 'Added' : 'Used';
-    return unit == 'Supply'
-        ? '$verb $amount $name'
-        : '$verb $amount $unit of $name';
+    final added = type == 'added';
+    if (unit == 'Supply') {
+      return _t(added ? 'history.added' : 'history.used', {
+        'amount': amount,
+        'name': name,
+      });
+    }
+    return _t(added ? 'history.addedUnit' : 'history.usedUnit', {
+      'amount': amount,
+      'unit': _label(unit),
+      'name': name,
+    });
   }
 
   int? _asInt(dynamic value) {
@@ -234,7 +251,7 @@ class LocalStore {
 
   int _findIndex(int id) {
     final index = _supplies.indexWhere((s) => s['id'] == id);
-    if (index < 0) throw const ApiException('Supply not found', status: 404);
+    if (index < 0) throw ApiException(_t('error.notFound'), status: 404);
     return index;
   }
 
@@ -264,13 +281,13 @@ class LocalStore {
       'category': r['category'],
       'quantity': quantity,
       'unit': r['unit'],
-      'quantity_label': '$quantity ${r['unit']}',
+      'quantity_label': '$quantity ${_label(r['unit'] as String)}',
       'priority': r['priority'],
       'min_stock': minStock,
       'expiry_date': expiry,
-      'expiry_label': expiry == null
-          ? 'Exp: --'
-          : 'Exp: ${formatMonthYear(expiry)}',
+      'expiry_label': _t('supply.expiry', {
+        'date': expiry == null ? '--' : formatMonthYear(expiry),
+      }),
       'is_expired': expiry != null && expiry.compareTo(_today()) < 0,
       'notes': r['notes'],
       'icon': r['icon'],
@@ -298,10 +315,7 @@ class LocalStore {
           ? raw.trim().replaceAll(RegExp(r'\s+'), ' ')
           : '';
       if (name.isEmpty || name.length > 100) {
-        throw const ApiException(
-          'Name is required and must be at most 100 characters',
-          status: 400,
-        );
+        throw ApiException(_t('error.name'), status: 400);
       }
       out['name'] = name;
     }
@@ -336,7 +350,7 @@ class LocalStore {
       final quantity = _asInt(body['quantity']);
       if (quantity == null || quantity < min || quantity > _maxNumber) {
         throw ApiException(
-          'Quantity must be a whole number from $min to $_maxNumber',
+          _t('error.quantity', {'min': min, 'max': _maxNumber}),
           status: 400,
         );
       }
@@ -351,7 +365,7 @@ class LocalStore {
         final minStock = _asInt(raw);
         if (minStock == null || minStock > _maxNumber) {
           throw ApiException(
-            'Min. stock must be a whole number from 0 to $_maxNumber',
+            _t('error.minStock', {'max': _maxNumber}),
             status: 400,
           );
         }
@@ -368,10 +382,7 @@ class LocalStore {
       } else {
         final date = _validDate(raw);
         if (date == null) {
-          throw const ApiException(
-            'Expiry date must be a valid date between 2000 and 2100',
-            status: 400,
-          );
+          throw ApiException(_t('error.expiry'), status: 400);
         }
         out['expiry_date'] = date;
       }
@@ -386,10 +397,7 @@ class LocalStore {
       } else if (raw is String && raw.trim().length <= 1000) {
         out['notes'] = raw.trim();
       } else {
-        throw const ApiException(
-          'Notes must be text of at most 1000 characters',
-          status: 400,
-        );
+        throw ApiException(_t('error.notes'), status: 400);
       }
     } else if (!partial) {
       out['notes'] = '';
@@ -415,9 +423,8 @@ class LocalStore {
             !value.isFinite ||
             value <= 0 ||
             value > _maxPerPersonDaily) {
-          throw const ApiException(
-            'Daily need per person must be a number above 0 and at most '
-            '$_maxPerPersonDaily',
+          throw ApiException(
+            _t('error.dailyNeed', {'max': _maxPerPersonDaily}),
             status: 400,
           );
         }
@@ -481,16 +488,32 @@ class LocalStore {
     final quantity = after['quantity'];
     final unit = after['unit'];
     if (current == 'out') {
-      _notify(id, 'out', '$name is out of stock', 'Please restock soon.');
+      _notify(
+        id,
+        'out',
+        _t('notify.outTitle', {'name': name}),
+        _t('notify.outBody'),
+      );
     } else if (previous == 'out') {
       _notify(
         id,
         'available',
-        '$name is now available',
-        '$quantity $unit in stock',
+        _t('notify.availableTitle', {'name': name}),
+        _t('notify.availableBody', {
+          'amount': quantity,
+          'unit': _label(unit as String),
+        }),
       );
     } else if (current == 'low') {
-      _notify(id, 'low', '$name is low', 'Only $quantity $unit left');
+      _notify(
+        id,
+        'low',
+        _t('notify.lowTitle', {'name': name}),
+        _t('notify.lowBody', {
+          'amount': quantity,
+          'unit': _label(unit as String),
+        }),
+      );
     }
   }
 
@@ -534,10 +557,12 @@ class LocalStore {
       _notify(
         row['id'] as int,
         'expiry',
-        expired ? '$name has expired' : '$name is near expiration',
-        expired
-            ? 'Expired on ${formatLongDate(expiry)}'
-            : 'Expires on ${formatLongDate(expiry)}',
+        _t(expired ? 'notify.expiredTitle' : 'notify.expiringTitle', {
+          'name': name,
+        }),
+        _t(expired ? 'notify.expiredBody' : 'notify.expiringBody', {
+          'date': formatLongDate(expiry),
+        }),
         dedupeKey:
             'expiry:${row['id']}:$expiry:${expired ? 'expired' : 'soon'}',
       );
@@ -562,7 +587,7 @@ class LocalStore {
           id: s.id,
           name: s.name,
           status: 'out',
-          message: '${s.name} is out of stock!',
+          message: _t('dash.outAlert', {'name': s.name}),
         ),
       ),
       ...lows.map(
@@ -570,7 +595,7 @@ class LocalStore {
           id: s.id,
           name: s.name,
           status: 'low',
-          message: '${s.name} is running low!',
+          message: _t('dash.lowAlert', {'name': s.name}),
         ),
       ),
     ];
@@ -620,10 +645,7 @@ class LocalStore {
     await _ensureLoaded();
     final data = _parseInput(body, partial: false);
     if (_nameTaken(data['name'] as String)) {
-      throw const ApiException(
-        'A supply with this name already exists',
-        status: 409,
-      );
+      throw ApiException(_t('error.duplicate'), status: 409);
     }
     final ts = _nowIso();
     final row = <String, dynamic>{
@@ -651,10 +673,7 @@ class LocalStore {
     }
     if (patch.containsKey('name') &&
         _nameTaken(patch['name'] as String, exceptId: id)) {
-      throw const ApiException(
-        'A supply with this name already exists',
-        status: 409,
-      );
+      throw ApiException(_t('error.duplicate'), status: 409);
     }
     final before = _supplies[index];
     final after = <String, dynamic>{
@@ -693,10 +712,7 @@ class LocalStore {
   Future<Supply> _adjust(int id, String type, int amount) async {
     await _ensureLoaded();
     if (amount < 1 || amount > _maxNumber) {
-      throw ApiException(
-        'Amount must be a whole number from 1 to $_maxNumber',
-        status: 400,
-      );
+      throw ApiException(_t('error.amount', {'max': _maxNumber}), status: 400);
     }
     final index = _findIndex(id);
     final before = _supplies[index];
@@ -704,13 +720,13 @@ class LocalStore {
 
     if (type == 'used' && current < amount) {
       throw ApiException(
-        'Not enough stock: only $current available.',
+        _t('error.notEnough', {'amount': current}),
         status: 409,
       );
     }
     final quantity = type == 'added' ? current + amount : current - amount;
     if (quantity > _maxNumber) {
-      throw const ApiException('Quantity limit exceeded', status: 409);
+      throw ApiException(_t('error.limit'), status: 409);
     }
 
     final after = <String, dynamic>{
@@ -920,8 +936,10 @@ class LocalStore {
     final days = reliefDays ?? settings.targetDays;
     if (days < _targetDaysRange.min || days > _targetDaysRange.max) {
       throw ApiException(
-        'Days until relief must be from ${_targetDaysRange.min} to '
-        '${_targetDaysRange.max}',
+        _t('error.reliefDays', {
+          'min': _targetDaysRange.min,
+          'max': _targetDaysRange.max,
+        }),
         status: 400,
       );
     }
@@ -956,9 +974,11 @@ class LocalStore {
   }
 
   String _daysText(double days) {
-    if (days < 1) return 'less than a day';
+    if (days < 1) return _t('agent.lessThanDay');
     final rounded = days.round();
-    return rounded == 1 ? 'about 1 day' : 'about $rounded days';
+    return _t(rounded == 1 ? 'agent.days.one' : 'agent.days.other', {
+      'count': rounded,
+    });
   }
 
   String _rateText(double rate) => rate == rate.roundToDouble()
@@ -991,9 +1011,14 @@ class LocalStore {
       _notify(
         i.supplyId,
         'forecast',
-        '${i.name} may run out in ${_daysText(i.daysLeft!)}',
-        'You use about ${_rateText(i.dailyUsage)} ${i.unit} a day. '
-            'Restock soon.',
+        _t('agent.forecastTitle', {
+          'name': i.name,
+          'days': _daysText(i.daysLeft!),
+        }),
+        _t('agent.forecastBody', {
+          'rate': _rateText(i.dailyUsage),
+          'unit': _label(i.unit),
+        }),
         dedupeKey: 'forecast:${i.supplyId}:$today',
       );
       remaining--;
@@ -1004,9 +1029,11 @@ class LocalStore {
       _notify(
         i.supplyId,
         'waste',
-        'Use ${i.name} first',
-        'About ${i.wasteRisk.ceil()} ${i.unit} may expire before they are '
-            'used. Use or donate them first.',
+        _t('agent.wasteTitle', {'name': i.name}),
+        _t('details.wasteWarning', {
+          'amount': i.wasteRisk.ceil(),
+          'unit': _label(i.unit),
+        }),
         dedupeKey: 'waste:${i.supplyId}:$expiry',
       );
     }
@@ -1053,7 +1080,11 @@ class LocalStore {
     final value = _asInt(patch[key]);
     if (value == null || value < range.min || value > range.max) {
       throw ApiException(
-        '$label must be a whole number from ${range.min} to ${range.max}',
+        _t('error.settingRange', {
+          'label': label,
+          'min': range.min,
+          'max': range.max,
+        }),
         status: 400,
       );
     }
@@ -1092,7 +1123,7 @@ class LocalStore {
       _settings['household_size'] = _parseIntSetting(
         patch,
         'household_size',
-        'Household size',
+        _t('settings.household'),
         _householdRange,
       );
     }
@@ -1100,7 +1131,7 @@ class LocalStore {
       _settings['target_days'] = _parseIntSetting(
         patch,
         'target_days',
-        'Target days',
+        _t('settings.targetDays'),
         _targetDaysRange,
       );
     }
@@ -1206,18 +1237,15 @@ class LocalStore {
         ? raw.trim().replaceAll(RegExp(r'\s+'), ' ')
         : '';
     if (name.isEmpty || name.length > 100) {
-      throw const ApiException(
-        'Name is required and must be at most 100 characters',
-        status: 400,
-      );
+      throw ApiException(_t('error.name'), status: 400);
     }
     final rawQuantity = body['quantity'];
     int? quantity;
     if (rawQuantity != null && rawQuantity != '') {
       quantity = _asInt(rawQuantity);
       if (quantity == null || quantity < 1 || quantity > _maxNumber) {
-        throw const ApiException(
-          'Quantity must be a whole number from 1 to $_maxNumber',
+        throw ApiException(
+          _t('error.quantity', {'min': 1, 'max': _maxNumber}),
           status: 400,
         );
       }
@@ -1244,14 +1272,11 @@ class LocalStore {
     } else if (supply != null) {
       final restock = (await getReadiness()).restock;
       if (!restock.any((i) => i.supplyId == supply)) {
-        throw const ApiException(
-          'Item is not on the shopping list',
-          status: 404,
-        );
+        throw ApiException(_t('error.notOnList'), status: 404);
       }
       checked ? _shoppingChecked.add(supply) : _shoppingChecked.remove(supply);
     } else {
-      throw const ApiException('Item is not on the shopping list', status: 404);
+      throw ApiException(_t('error.notOnList'), status: 404);
     }
     await _save();
   }
@@ -1277,9 +1302,6 @@ class LocalStore {
 
   Map<String, dynamic> _shoppingRow(int id) => _shopping.firstWhere(
     (r) => r['id'] == id,
-    orElse: () => throw const ApiException(
-      'Item is not on the shopping list',
-      status: 404,
-    ),
+    orElse: () => throw ApiException(_t('error.notOnList'), status: 404),
   );
 }

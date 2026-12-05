@@ -5,7 +5,11 @@ import 'package:flutter/services.dart';
 
 import '../api/api_service.dart';
 import '../models/models.dart';
+import '../utils/insight_text.dart';
+import '../utils/strings.dart';
 import '../utils/ui_helpers.dart';
+import 'help_screen.dart';
+import 'tutorial/tutorial_target.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -53,6 +57,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _apply(AppSettings settings) {
     notificationsEnabled = settings.notificationsEnabled;
     selectedLanguage = settings.language;
+    setAppLanguage(settings.language); // the whole app follows the setting
     householdSize = settings.householdSize;
     targetDays = settings.targetDays;
     disasterMode = settings.disasterMode;
@@ -101,7 +106,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               final value = int.tryParse(controller.text.trim());
               if (value == null || value < min || value > max) {
                 setDialogState(
-                  () => errorText = 'Enter a whole number from $min to $max.',
+                  () => errorText = tr('settings.numberError', {
+                    'min': min,
+                    'max': max,
+                  }),
                 );
                 return;
               }
@@ -124,9 +132,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
+                  child: Text(tr('common.cancel')),
                 ),
-                TextButton(onPressed: submit, child: const Text('OK')),
+                TextButton(onPressed: submit, child: Text(tr('common.ok'))),
               ],
             );
           },
@@ -137,8 +145,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _editHouseholdSize() async {
     final value = await _askNumber(
-      title: 'Household Size',
-      label: 'Number of people',
+      title: tr('settings.household'),
+      label: tr('settings.householdLabel'),
       current: householdSize,
       min: 1,
       max: 50,
@@ -150,8 +158,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _editTargetDays() async {
     final value = await _askNumber(
-      title: 'Days to Prepare For',
-      label: 'Number of days',
+      title: tr('settings.targetDays'),
+      label: tr('settings.targetDaysLabel'),
       current: targetDays,
       min: 1,
       max: 30,
@@ -168,7 +176,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(
         backgroundColor: kNavy,
         foregroundColor: Colors.white,
-        title: const Text('Settings'),
+        title: Text(tr('settings.title')),
         centerTitle: true,
       ),
       body: loading
@@ -184,31 +192,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.all(20),
       children: [
         // HOUSEHOLD (used by the readiness score and forecasts)
-        _sectionTitle('Household'),
+        _sectionTitle(tr('settings.householdSection')),
         _settingsCard(
           key: const ValueKey('setting-household-size'),
           icon: Icons.people_outline,
-          title: 'Household Size',
-          subtitle: householdSize == 1 ? '1 person' : '$householdSize people',
+          title: tr('settings.household'),
+          subtitle: peopleText(householdSize),
           trailing: const Icon(Icons.chevron_right, color: kNavy),
           onTap: _editHouseholdSize,
         ),
         _settingsCard(
           key: const ValueKey('setting-target-days'),
           icon: Icons.event_available_outlined,
-          title: 'Days to Prepare For',
+          title: tr('settings.targetDays'),
           subtitle: targetDays == 1
-              ? 'Supplies should last 1 day'
-              : 'Supplies should last $targetDays days',
+              ? tr('settings.lastOne')
+              : tr('settings.lastMany', {'days': targetDays}),
           trailing: const Icon(Icons.chevron_right, color: kNavy),
           onTap: _editTargetDays,
         ),
         _settingsCard(
           icon: Icons.warning_amber_rounded,
-          title: 'Disaster Mode',
+          title: tr('disaster.title'),
           subtitle: disasterMode
-              ? 'On: showing daily ration suggestions'
-              : 'Turn on during an emergency for ration suggestions',
+              ? tr('settings.disasterOn')
+              : tr('settings.disasterOff'),
           trailing: Switch(
             key: const ValueKey('setting-disaster-mode'),
             value: disasterMode,
@@ -223,11 +231,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 25),
 
         // NOTIFICATION SETTINGS
-        _sectionTitle('Notification'),
+        _sectionTitle(tr('settings.notificationSection')),
         _settingsCard(
           icon: Icons.notifications_outlined,
-          title: 'Notifications',
-          subtitle: 'Receive inventory alerts',
+          title: tr('notifications.title'),
+          subtitle: tr('settings.notificationsSubtitle'),
           trailing: Switch(
             value: notificationsEnabled,
             activeThumbColor: kGreen,
@@ -241,11 +249,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 25),
 
         // LANGUAGE SETTINGS
-        _sectionTitle('Language'),
+        _sectionTitle(tr('settings.language')),
         _settingsCard(
           icon: Icons.language,
-          title: 'Language',
-          subtitle: selectedLanguage,
+          title: tr('settings.language'),
+          subtitle: trLabel(selectedLanguage),
           trailing: const Icon(Icons.chevron_right, color: kNavy),
           onTap: _showLanguageDialog,
         ),
@@ -253,18 +261,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 25),
 
         // MANAGE DATA
-        _sectionTitle('Manage Data'),
+        _sectionTitle(tr('settings.dataSection')),
         _settingsCard(
           icon: Icons.backup_outlined,
-          title: 'Back Up',
-          subtitle: 'Copy a backup of your data to the clipboard',
+          title: tr('settings.backup'),
+          subtitle: tr('settings.backupSubtitle'),
           trailing: const Icon(Icons.chevron_right, color: kNavy),
           onTap: _backup,
         ),
         _settingsCard(
           icon: Icons.delete_outline,
-          title: 'Clear Data',
-          subtitle: 'Clear application data',
+          title: tr('settings.clear'),
+          subtitle: tr('settings.clearSubtitle'),
           trailing: const Icon(Icons.chevron_right, color: Colors.red),
           onTap: _showClearDataDialog,
         ),
@@ -272,11 +280,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 25),
 
         // ABOUT
-        _sectionTitle('About'),
+        _sectionTitle(tr('settings.aboutSection')),
+        TutorialTarget(
+          id: 'setting-help',
+          child: _settingsCard(
+            key: const ValueKey('setting-help'),
+            icon: Icons.menu_book_outlined,
+            title: tr('settings.help'),
+            subtitle: tr('settings.helpSubtitle'),
+            trailing: const Icon(Icons.chevron_right, color: kNavy),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const HelpScreen()),
+            ),
+          ),
+        ),
         _settingsCard(
           icon: Icons.info_outline,
-          title: 'About ReadyStock',
-          subtitle: 'Application information',
+          title: tr('settings.about'),
+          subtitle: tr('settings.aboutSubtitle'),
           trailing: const Icon(Icons.chevron_right, color: kNavy),
           onTap: _showAboutDialog,
         ),
@@ -353,7 +375,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Select Language'),
+          title: Text(tr('settings.selectLanguage')),
           content: RadioGroup<String>(
             groupValue: selectedLanguage,
             onChanged: (value) {
@@ -367,7 +389,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               mainAxisSize: MainAxisSize.min,
               children: ['English', 'Filipino'].map((language) {
                 return RadioListTile<String>(
-                  title: Text(language),
+                  title: Text(trLabel(language)),
                   value: language,
                   activeColor: kGreen,
                 );
@@ -389,7 +411,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final history = (backup['usage_history'] as List).length;
       showMessage(
         context,
-        'Backup copied to clipboard ($supplies supplies, $history history entries).',
+        tr('settings.backupDone', {'supplies': supplies, 'history': history}),
       );
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message);
@@ -401,21 +423,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Clear Data?'),
-          content: const Text(
-            'This permanently deletes all supplies, usage history and notifications. This cannot be undone.',
-          ),
+          title: Text(tr('settings.clearTitle')),
+          content: Text(tr('settings.clearBody')),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(tr('common.cancel')),
             ),
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext);
                 _clearData();
               },
-              child: const Text('Clear', style: TextStyle(color: kRed)),
+              child: Text(
+                tr('settings.clearConfirm'),
+                style: const TextStyle(color: kRed),
+              ),
             ),
           ],
         );
@@ -426,7 +449,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _clearData() async {
     try {
       await ApiService.instance.clearAllData();
-      if (mounted) showMessage(context, 'All data cleared.');
+      if (mounted) showMessage(context, tr('settings.cleared'));
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message);
     }
@@ -437,7 +460,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       applicationName: 'ReadyStock',
       applicationVersion: '1.0.0',
-      applicationLegalese: 'Inventory Management Application',
+      applicationLegalese: tr('settings.legalese'),
     );
   }
 }

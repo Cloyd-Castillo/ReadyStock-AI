@@ -6,10 +6,12 @@ import 'package:ready_stock/main.dart';
 import 'package:ready_stock/screens/item_details_screen.dart';
 import 'package:ready_stock/screens/readiness_screen.dart';
 
+import 'support/storage.dart';
+
 final _clock = DateTime(2026, 12, 10, 12);
 
 LocalStore _freshStore() {
-  final store = LocalStore(MemoryStorage(), now: () => _clock);
+  final store = LocalStore(tutorialDoneStorage(), now: () => _clock);
   ApiService.instance = store;
   return store;
 }

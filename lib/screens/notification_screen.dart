@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_service.dart';
 import '../models/models.dart';
 import '../utils/format.dart';
+import '../utils/strings.dart';
 import '../utils/ui_helpers.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -123,12 +124,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         onRefresh: () => _load(showSpinner: false),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 120),
+          children: [
+            const SizedBox(height: 120),
             Center(
               child: Text(
-                'No notifications',
-                style: TextStyle(fontSize: 16, color: Colors.black54),
+                tr('notifications.empty'),
+                style: const TextStyle(fontSize: 16, color: Colors.black54),
               ),
             ),
           ],
@@ -231,13 +232,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       appBar: AppBar(
         backgroundColor: kNavy,
         foregroundColor: Colors.white,
-        title: const Text('Notifications'),
+        title: Text(tr('notifications.title')),
         centerTitle: true,
         actions: [
           if (notifications.isNotEmpty)
             TextButton(
               onPressed: _clearAll,
-              child: const Text('Clear', style: TextStyle(color: Colors.white)),
+              child: Text(
+                tr('notifications.clear'),
+                style: const TextStyle(color: Colors.white),
+              ),
             ),
         ],
       ),

@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../api/api_service.dart';
 import '../models/models.dart';
+import '../utils/format.dart';
 import '../utils/insight_text.dart';
+import '../utils/strings.dart';
 import '../utils/ui_helpers.dart';
 import 'add_supply_screen.dart';
+import 'tutorial/tutorial_controller.dart';
+import 'tutorial/tutorial_target.dart';
 
 class ItemDetailsScreen extends StatefulWidget {
   final Supply supply;
@@ -25,6 +29,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     super.initState();
     supply = widget.supply;
     _loadInsight();
+    tutorial.report(TutorialEvent.itemOpened, widget.supply.id);
   }
 
   /// Forecast numbers are extra information: if they fail to load, the rest
@@ -51,19 +56,22 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Unusual amount'),
+        title: Text(tr('details.unusualTitle')),
         content: Text(
-          'Deducting $amount ${supply.unit} is much different from your usual '
-          'use of ${supply.name}. Continue?',
+          tr('details.unusualBody', {
+            'amount': amount,
+            'unit': trLabel(supply.unit),
+            'name': supply.name,
+          }),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Continue'),
+            child: Text(tr('common.continue')),
           ),
         ],
       ),
@@ -82,9 +90,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
             void submit() {
               final value = int.tryParse(controller.text.trim());
               if (value == null || value < 1 || value > 1000000) {
-                setDialogState(
-                  () => errorText = 'Enter a whole number of 1 or more.',
-                );
+                setDialogState(() => errorText = tr('details.amountError'));
                 return;
               }
               Navigator.pop(dialogContext, value);
@@ -97,7 +103,9 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                 autofocus: true,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                  labelText: 'Amount (${supply.unit})',
+                  labelText: tr('details.amountLabel', {
+                    'unit': trLabel(supply.unit),
+                  }),
                   errorText: errorText,
                 ),
                 onSubmitted: (_) => submit(),
@@ -105,9 +113,9 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
+                  child: Text(tr('common.cancel')),
                 ),
-                TextButton(onPressed: submit, child: const Text('OK')),
+                TextButton(onPressed: submit, child: Text(tr('common.ok'))),
               ],
             );
           },
@@ -118,7 +126,9 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
 
   Future<void> _adjust({required bool add}) async {
     if (busy) return;
-    final amount = await _askAmount(add ? 'Add Stock' : 'Deduct Stock');
+    final amount = await _askAmount(
+      tr(add ? 'details.addStock' : 'details.deductStock'),
+    );
     if (amount == null || !mounted) return;
     if (!add && !await _confirmUnusual(amount)) return;
     if (!mounted) return;
@@ -133,7 +143,8 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         supply = updated;
         busy = false;
       });
-      _loadInsight();
+      await _loadInsight();
+      if (!add) tutorial.report(TutorialEvent.stockDeducted, supply.id);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => busy = false);
@@ -160,18 +171,19 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete supply?'),
-        content: Text(
-          '"${supply.name}" will be removed. Its usage history is kept.',
-        ),
+        title: Text(tr('details.deleteTitle')),
+        content: Text(tr('details.deleteBody', {'name': supply.name})),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(tr('common.cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete', style: TextStyle(color: kRed)),
+            child: Text(
+              tr('common.delete'),
+              style: const TextStyle(color: kRed),
+            ),
           ),
         ],
       ),
@@ -182,7 +194,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     try {
       await ApiService.instance.deleteSupply(supply.id);
       if (!mounted) return;
-      showMessage(context, 'Supply deleted.');
+      showMessage(context, tr('details.deleted'));
       Navigator.pop(context);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -194,25 +206,25 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final expiryText = supply.expiryDate == null
-        ? 'No Exp. Date'
-        : supply.expiryLabel.replaceFirst('Exp: ', '') +
-              (supply.isExpired ? ' (Expired)' : '');
+        ? tr('details.noExpiry')
+        : formatMonthYear(supply.expiryDate!) +
+              (supply.isExpired ? ' (${tr('waste.expired')})' : '');
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5FAFC),
       appBar: AppBar(
         backgroundColor: kNavy,
         foregroundColor: Colors.white,
-        title: const Text('Item Details'),
+        title: Text(tr('details.title')),
         centerTitle: true,
         actions: [
           IconButton(
-            tooltip: 'Edit',
+            tooltip: tr('details.edit'),
             onPressed: busy ? null : _edit,
             icon: const Icon(Icons.edit_outlined),
           ),
           IconButton(
-            tooltip: 'Delete',
+            tooltip: tr('common.delete'),
             onPressed: busy ? null : _delete,
             icon: const Icon(Icons.delete_outline),
           ),
@@ -251,7 +263,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                     runSpacing: 8,
                     children: [
                       _statusLabel(
-                        supply.priority,
+                        trLabel(supply.priority),
                         priorityColor(supply.priority),
                       ),
                       _statusLabel(
@@ -260,14 +272,14 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                       ),
                       if (insight?.forecastLow == true)
                         _statusLabel(
-                          'Running Out Soon',
+                          tr('details.runningOut'),
                           const Color(0xFFFF5F15),
                         ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '${supply.category} | ${supply.unit}',
+                    '${trLabel(supply.category)} | ${trLabel(supply.unit)}',
                     style: const TextStyle(color: Colors.black54),
                   ),
                 ],
@@ -277,9 +289,9 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
             const SizedBox(height: 25),
 
             // QUANTITY DETAILS
-            const Text(
-              'Stock Information',
-              style: TextStyle(
+            Text(
+              tr('details.stockInfo'),
+              style: const TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.bold,
                 color: kNavy,
@@ -287,18 +299,22 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
             ),
             const SizedBox(height: 12),
 
-            _infoCard('Remaining Quantity', supply.quantityLabel),
             _infoCard(
-              'Minimum Stock',
-              supply.minStock == null
-                  ? 'Not set'
-                  : '${supply.minStock} ${supply.unit}',
+              tr('details.remaining'),
+              '${supply.quantity} ${trLabel(supply.unit)}',
             ),
-            _infoCard('Expiration Date', expiryText),
+            _infoCard(
+              tr('details.minStock'),
+              supply.minStock == null
+                  ? tr('details.notSet')
+                  : '${supply.minStock} ${trLabel(supply.unit)}',
+            ),
+            _infoCard(tr('details.expiry'), expiryText),
             if (supply.perPersonDaily != null)
               _infoCard(
-                'Daily Need per Person',
-                '${formatAmount(supply.perPersonDaily!)} ${supply.unit}',
+                tr('details.dailyNeed'),
+                '${formatAmount(supply.perPersonDaily!)} '
+                '${trLabel(supply.unit)}',
               ),
 
             if (insight != null) ..._buildForecast(insight!),
@@ -306,9 +322,9 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
             const SizedBox(height: 25),
 
             // QUICK ACTIONS
-            const Text(
-              'Quick Actions',
-              style: TextStyle(
+            Text(
+              tr('details.quickActions'),
+              style: const TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.bold,
                 color: kNavy,
@@ -322,7 +338,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                   child: ElevatedButton.icon(
                     onPressed: busy ? null : () => _adjust(add: true),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add Stock'),
+                    label: Text(tr('details.addStock')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: kGreen,
                       foregroundColor: Colors.white,
@@ -332,16 +348,19 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: (busy || supply.quantity <= 0)
-                        ? null
-                        : () => _adjust(add: false),
-                    icon: const Icon(Icons.remove),
-                    label: const Text('Deduct Stock'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: kRed,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: TutorialTarget(
+                    id: 'details-deduct',
+                    child: ElevatedButton.icon(
+                      onPressed: (busy || supply.quantity <= 0)
+                          ? null
+                          : () => _adjust(add: false),
+                      icon: const Icon(Icons.remove),
+                      label: Text(tr('details.deductStock')),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: kRed,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
                     ),
                   ),
                 ),
@@ -351,9 +370,9 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
             const SizedBox(height: 25),
 
             // NOTES
-            const Text(
-              'Notes',
-              style: TextStyle(
+            Text(
+              tr('details.notes'),
+              style: const TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.bold,
                 color: kNavy,
@@ -369,7 +388,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                 border: Border.all(color: kCardBlue),
               ),
               child: Text(
-                supply.notes.isEmpty ? 'No notes.' : supply.notes,
+                supply.notes.isEmpty ? tr('details.noNotes') : supply.notes,
                 style: const TextStyle(color: Colors.black54),
               ),
             ),
@@ -382,19 +401,27 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   List<Widget> _buildForecast(ItemInsight insight) {
     return [
       const SizedBox(height: 15),
-      const Text(
-        'Usage Forecast',
-        style: TextStyle(
+      Text(
+        tr('details.forecast'),
+        style: const TextStyle(
           fontSize: 19,
           fontWeight: FontWeight.bold,
           color: kNavy,
         ),
       ),
       const SizedBox(height: 12),
-      _infoCard('Average Use', dailyUsageText(insight.dailyUsage, supply.unit)),
       _infoCard(
-        'Days Left',
-        supply.quantity <= 0 ? 'Out of stock' : daysLeftText(insight.daysLeft),
+        tr('details.averageUse'),
+        dailyUsageText(insight.dailyUsage, supply.unit),
+      ),
+      TutorialTarget(
+        id: 'details-forecast',
+        child: _infoCard(
+          tr('daysLeft.title'),
+          supply.quantity <= 0
+              ? tr('insight.outOfStock')
+              : daysLeftText(insight.daysLeft),
+        ),
       ),
       if (insight.wasteFlag)
         Container(
@@ -412,8 +439,10 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'About ${insight.wasteRisk.ceil()} ${supply.unit} may expire '
-                  'before they are used. Use or donate them first.',
+                  tr('details.wasteWarning', {
+                    'amount': insight.wasteRisk.ceil(),
+                    'unit': trLabel(supply.unit),
+                  }),
                   style: const TextStyle(color: kNavy),
                 ),
               ),
@@ -454,10 +483,14 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            style: const TextStyle(color: kNavy, fontWeight: FontWeight.w500),
+          // Both sides wrap, so long labels (e.g. in Filipino) never overflow.
+          Flexible(
+            child: Text(
+              title,
+              style: const TextStyle(color: kNavy, fontWeight: FontWeight.w500),
+            ),
           ),
+          const SizedBox(width: 12),
           Flexible(
             child: Text(
               value,

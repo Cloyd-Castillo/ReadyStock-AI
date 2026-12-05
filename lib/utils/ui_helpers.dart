@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'strings.dart';
+
 const Color kNavy = Color(0xFF122F50);
 const Color kGreen = Color(0xFF27B987);
 const Color kRed = Color(0xFFD83F3F);
@@ -45,11 +47,11 @@ Color statusColor(String status) {
 String statusLabel(String status) {
   switch (status) {
     case 'out':
-      return 'Out of Stock';
+      return tr('status.out');
     case 'low':
-      return 'Low Stock';
+      return tr('status.low');
     default:
-      return 'Available';
+      return tr('status.available');
   }
 }
 
@@ -85,7 +87,7 @@ class ErrorView extends StatelessWidget {
             ElevatedButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
+              label: Text(tr('common.tryAgain')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: kNavy,
                 foregroundColor: Colors.white,

@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ready_stock/api/api_service.dart';
 import 'package:ready_stock/main.dart';
 
+import 'support/storage.dart';
+
 /// Fresh, empty in-memory store for each test (no phone storage needed).
 LocalStore _freshStore() {
-  final store = LocalStore(MemoryStorage());
+  final store = LocalStore(tutorialDoneStorage());
   ApiService.instance = store;
   return store;
 }

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../api/api_service.dart';
 import '../models/models.dart';
 import '../utils/format.dart';
+import '../utils/strings.dart';
 import '../utils/ui_helpers.dart';
+import 'tutorial/tutorial_controller.dart';
 
 /// Creates a supply, or edits one when [supply] is provided.
 class AddSupplyScreen extends StatefulWidget {
@@ -110,6 +112,9 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
       'per_person_daily': dailyNeedText.isEmpty
           ? null
           : double.parse(dailyNeedText),
+      // Items added during the tutorial are marked, to keep or delete at
+      // the end.
+      if (!isEditing && tutorial.running) 'sample': true,
     };
 
     setState(() => saving = true);
@@ -117,10 +122,11 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
       if (isEditing) {
         await ApiService.instance.updateSupply(widget.supply!.id, body);
       } else {
-        await ApiService.instance.createSupply(body);
+        final created = await ApiService.instance.createSupply(body);
+        tutorial.report(TutorialEvent.supplyAdded, created.id);
       }
       if (!mounted) return;
-      showMessage(context, isEditing ? 'Supply updated.' : 'Supply added.');
+      showMessage(context, tr(isEditing ? 'form.updated' : 'form.added'));
       Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -148,7 +154,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
         foregroundColor: Colors.white,
         centerTitle: true,
         title: Text(
-          isEditing ? 'Edit Supply' : 'Add Supply',
+          tr(isEditing ? 'form.editTitle' : 'form.addTitle'),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
         ),
       ),
@@ -162,16 +168,16 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ITEM NAME
-                fieldLabel('Item Name *'),
+                fieldLabel(tr('form.name')),
                 TextFormField(
                   controller: nameController,
-                  decoration: inputDecoration('e.g. Water'),
+                  decoration: inputDecoration(tr('form.nameHint')),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Please enter an item name.';
+                      return tr('form.nameRequired');
                     }
                     if (value.trim().length > 100) {
-                      return 'Name must be at most 100 characters.';
+                      return tr('form.nameTooLong');
                     }
                     return null;
                   },
@@ -180,14 +186,14 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                 const SizedBox(height: 20),
 
                 // CATEGORY
-                fieldLabel('Category'),
+                fieldLabel(tr('form.category')),
                 DropdownButtonFormField<String>(
                   initialValue: selectedCategory,
                   decoration: inputDecoration(null),
                   items: categories.map((category) {
                     return DropdownMenuItem(
                       value: category,
-                      child: Text(category),
+                      child: Text(trLabel(category)),
                     );
                   }).toList(),
                   onChanged: (value) {
@@ -209,7 +215,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          fieldLabel('Quantity *'),
+                          fieldLabel(tr('form.quantity')),
                           TextFormField(
                             controller: quantityController,
                             keyboardType: TextInputType.number,
@@ -223,7 +229,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                               if (quantity == null ||
                                   quantity < min ||
                                   quantity > 1000000) {
-                                return 'Enter a whole number from $min to 1000000.';
+                                return tr('form.quantityError', {'min': min});
                               }
                               return null;
                             },
@@ -238,14 +244,14 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          fieldLabel('Unit'),
+                          fieldLabel(tr('form.unit')),
                           DropdownButtonFormField<String>(
                             initialValue: selectedUnit,
                             decoration: inputDecoration(null),
                             items: units.map((unit) {
                               return DropdownMenuItem(
                                 value: unit,
-                                child: Text(unit),
+                                child: Text(trLabel(unit)),
                               );
                             }).toList(),
                             onChanged: (value) {
@@ -265,7 +271,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                 const SizedBox(height: 20),
 
                 // PRIORITY LABEL
-                fieldLabel('Priority Label'),
+                fieldLabel(tr('form.priority')),
                 Wrap(
                   spacing: 8,
                   children: ['Essential', 'Important', 'Others'].map((
@@ -274,7 +280,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                     final isSelected = selectedPriority == priority;
 
                     return ChoiceChip(
-                      label: Text(priority),
+                      label: Text(trLabel(priority)),
                       selected: isSelected,
                       showCheckmark: false,
                       selectedColor: lightBlue,
@@ -307,7 +313,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          fieldLabel('Min. Stock (opt.)'),
+                          fieldLabel(tr('form.minStock')),
                           TextFormField(
                             controller: minStockController,
                             keyboardType: TextInputType.number,
@@ -317,7 +323,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                               if (text.isEmpty) return null;
                               final n = int.tryParse(text);
                               if (n == null || n < 0 || n > 1000000) {
-                                return 'Enter a whole number.';
+                                return tr('form.wholeNumber');
                               }
                               return null;
                             },
@@ -332,7 +338,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          fieldLabel('Expiry Date (opt.)'),
+                          fieldLabel(tr('form.expiry')),
                           InkWell(
                             onTap: chooseDate,
                             child: InputDecorator(
@@ -342,7 +348,7 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                                   Expanded(
                                     child: Text(
                                       selectedDate == null
-                                          ? 'Select Date'
+                                          ? tr('form.selectDate')
                                           : toDisplayDate(selectedDate!),
                                       style: const TextStyle(fontSize: 13),
                                     ),
@@ -370,26 +376,27 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                 const SizedBox(height: 20),
 
                 // DAILY NEED PER PERSON (feeds the readiness score)
-                fieldLabel('Daily Need per Person (opt.)'),
+                fieldLabel(tr('form.dailyNeed')),
                 TextFormField(
                   key: const ValueKey('daily-need-field'),
                   controller: dailyNeedController,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: inputDecoration('e.g. 2').copyWith(
-                    suffixText: '$selectedUnit / person / day',
-                    helperText:
-                        'How much one person uses in a day. '
-                        'Used for your readiness score.',
-                    helperMaxLines: 2,
-                  ),
+                  decoration: inputDecoration(tr('form.dailyNeedHint'))
+                      .copyWith(
+                        suffixText: tr('form.dailyNeedSuffix', {
+                          'unit': trLabel(selectedUnit),
+                        }),
+                        helperText: tr('form.dailyNeedHelp'),
+                        helperMaxLines: 2,
+                      ),
                   validator: (value) {
                     final text = (value ?? '').trim();
                     if (text.isEmpty) return null;
                     final n = double.tryParse(text);
                     if (n == null || !n.isFinite || n <= 0 || n > 1000) {
-                      return 'Enter a number above 0 and at most 1000.';
+                      return tr('form.dailyNeedError');
                     }
                     return null;
                   },
@@ -398,12 +405,12 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                 const SizedBox(height: 20),
 
                 // NOTES
-                fieldLabel('Notes (opt.)'),
+                fieldLabel(tr('form.notes')),
                 TextFormField(
                   controller: notesController,
                   maxLines: 3,
                   maxLength: 1000,
-                  decoration: inputDecoration('Enter additional notes...'),
+                  decoration: inputDecoration(tr('form.notesHint')),
                 ),
 
                 const SizedBox(height: 30),
@@ -431,7 +438,9 @@ class _AddSupplyScreenState extends State<AddSupplyScreen> {
                             ),
                           )
                         : Text(
-                            isEditing ? 'Save Changes' : 'Save Item',
+                            tr(
+                              isEditing ? 'form.saveChanges' : 'form.saveItem',
+                            ),
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
