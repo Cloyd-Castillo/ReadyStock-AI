@@ -246,9 +246,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
 
   static String _rationText(ItemInsight i) {
     final perDay = i.rationPerDay ?? 0;
-    return perDay >= 1
-        ? 'Use $perDay ${i.unit} a day'
-        : 'Less than 1 a day';
+    return perDay >= 1 ? 'Use $perDay ${i.unit} a day' : 'Less than 1 a day';
   }
 }
 

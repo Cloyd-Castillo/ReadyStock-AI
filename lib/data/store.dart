@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import '../models/models.dart';
 import '../utils/format.dart';
+import 'forecast.dart';
 import 'insights.dart';
 
 /// Error with a message that is safe to show to the user.
@@ -768,10 +769,10 @@ class LocalStore {
       )
       .toList();
 
-  /// Units of a supply used per day. Kept in one place so a better forecast
-  /// can replace it later.
+  /// Units of a supply used per day: F10 regression when there is enough
+  /// history, otherwise the F1 moving average.
   double _dailyUsage(int supplyId) =>
-      avgDailyUsage(_usageEvents(supplyId), _now());
+      forecastDailyUsage(_usageEvents(supplyId), _now());
 
   /// Whole days from today until [expiry] (negative once expired).
   int? _daysToExpiry(String? expiry) {
