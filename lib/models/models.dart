@@ -316,3 +316,155 @@ class ReadinessReport {
     required this.wasteRisk,
   });
 }
+
+/// A Water or Food supply the ration planner (F11) works with.
+class RationPlanItem {
+  final int supplyId;
+  final String name;
+  final String unit;
+
+  /// 'water' or 'food'.
+  final String group;
+
+  /// Usable units (0 when expired).
+  final int quantity;
+  final double perPersonDaily;
+
+  const RationPlanItem({
+    required this.supplyId,
+    required this.name,
+    required this.unit,
+    required this.group,
+    required this.quantity,
+    required this.perPersonDaily,
+  });
+}
+
+/// Ration levels for one day, in percent of the full daily need.
+class RationDay {
+  final int day;
+  final int waterPercent;
+  final int foodPercent;
+
+  const RationDay({
+    required this.day,
+    required this.waterPercent,
+    required this.foodPercent,
+  });
+}
+
+/// Consecutive days with the same ration levels ("Day 1–2: 100%, 100%").
+class RationStep {
+  final int firstDay;
+  final int lastDay;
+  final int waterPercent;
+  final int foodPercent;
+
+  const RationStep({
+    required this.firstDay,
+    required this.lastDay,
+    required this.waterPercent,
+    required this.foodPercent,
+  });
+}
+
+/// The F11 ration plan: daily water and food levels until relief arrives.
+class RationPlan {
+  /// Days until relief or resupply (H).
+  final int reliefDays;
+  final int householdSize;
+  final List<RationPlanItem> items;
+
+  /// False when no plan keeps every item in stock until [reliefDays].
+  final bool feasible;
+
+  /// One entry per day; empty when not [feasible].
+  final List<RationDay> days;
+
+  /// Total hardship of the plan (search step costs added up).
+  final double cost;
+
+  /// States the search expanded (for the BFS vs UCS comparison).
+  final int expanded;
+
+  /// Items that cannot last [reliefDays] even at the lowest ration.
+  final List<RationPlanItem> shortItems;
+
+  const RationPlan({
+    required this.reliefDays,
+    required this.householdSize,
+    required this.items,
+    required this.feasible,
+    required this.days,
+    required this.cost,
+    required this.expanded,
+    required this.shortItems,
+  });
+
+  bool get hasWater => items.any((i) => i.group == 'water');
+  bool get hasFood => items.any((i) => i.group == 'food');
+
+  /// [days] with runs of equal levels merged.
+  List<RationStep> get steps {
+    final out = <RationStep>[];
+    for (final d in days) {
+      final last = out.isEmpty ? null : out.last;
+      if (last != null &&
+          last.waterPercent == d.waterPercent &&
+          last.foodPercent == d.foodPercent) {
+        out[out.length - 1] = RationStep(
+          firstDay: last.firstDay,
+          lastDay: d.day,
+          waterPercent: d.waterPercent,
+          foodPercent: d.foodPercent,
+        );
+      } else {
+        out.add(
+          RationStep(
+            firstDay: d.day,
+            lastDay: d.day,
+            waterPercent: d.waterPercent,
+            foodPercent: d.foodPercent,
+          ),
+        );
+      }
+    }
+    return out;
+  }
+}
+
+/// One line on the shopping list: a restock item (from the readiness
+/// report) or an item the user added.
+class ShoppingItem {
+  /// Set for restock items.
+  final int? supplyId;
+
+  /// Set for items the user added.
+  final int? manualId;
+  final String name;
+
+  /// Units to buy, or null when not given.
+  final int? amount;
+  final String? unit;
+
+  /// Restock items only: units on hand and units needed.
+  final int? have;
+  final double? need;
+  final bool checked;
+
+  const ShoppingItem({
+    this.supplyId,
+    this.manualId,
+    required this.name,
+    this.amount,
+    this.unit,
+    this.have,
+    this.need,
+    required this.checked,
+  });
+
+  bool get isManual => manualId != null;
+
+  /// Stable id for widgets and check-off: `supply-3` or `manual-2`.
+  String get key => isManual ? 'manual-$manualId' : 'supply-$supplyId';
+}

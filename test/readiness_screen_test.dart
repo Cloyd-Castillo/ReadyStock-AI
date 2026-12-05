@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ready_stock/api/api_service.dart';
 import 'package:ready_stock/main.dart';
@@ -41,6 +42,7 @@ Future<int> _add(
   String priority = 'Essential',
   num? perPersonDaily,
   String? expiry,
+  String icon = 'default',
 }) async {
   final supply = await store.createSupply({
     'name': name,
@@ -49,6 +51,7 @@ Future<int> _add(
     'priority': priority,
     'per_person_daily': ?perPersonDaily,
     'expiry_date': ?expiry,
+    'icon': icon,
   });
   return supply.id;
 }
@@ -148,7 +151,7 @@ void main() {
     await _add(store, 'Water', quantity: 20);
     await _pumpScreen(tester);
 
-    expect(find.text('Everything should last 3 days.'), findsOneWidget);
+    expect(find.text('Other supplies should last 3 days.'), findsOneWidget);
   });
 
   testWidgets('lists items to use first before they expire', (tester) async {
@@ -175,5 +178,214 @@ void main() {
 
     await _tap(tester, find.text('Candles'));
     expect(find.byType(ItemDetailsScreen), findsOneWidget);
+  });
+
+  group('relief plan (disaster mode)', () {
+    Future<void> setUpWater(LocalStore store, {int quantity = 6}) async {
+      await store.updateSettings({
+        'household_size': 2,
+        'target_days': 3,
+        'disaster_mode': true,
+      });
+      await _add(
+        store,
+        'Water',
+        quantity: quantity,
+        unit: 'Bottles',
+        icon: 'water',
+        perPersonDaily: 1,
+      );
+    }
+
+    testWidgets('asks for daily needs when there is no plan', (tester) async {
+      final store = _freshStore();
+      await store.updateSettings({'disaster_mode': true});
+      await _add(store, 'Candles', quantity: 5);
+      await _pumpScreen(tester);
+
+      expect(find.byKey(const ValueKey('section-relief')), findsOneWidget);
+      expect(find.textContaining('to get a ration plan'), findsOneWidget);
+    });
+
+    testWidgets('shows full rations when stock lasts', (tester) async {
+      final store = _freshStore();
+      await setUpWater(store);
+      await _pumpScreen(tester);
+
+      expect(find.text('3 days'), findsOneWidget);
+      expect(find.text('Full rations every day until relief.'), findsOneWidget);
+      expect(find.text('Day 1–3'), findsOneWidget);
+      expect(find.text('Water: 2 Bottles a day (100%)'), findsOneWidget);
+    });
+
+    testWidgets('more days until relief cuts rations, then needs restock', (
+      tester,
+    ) async {
+      final store = _freshStore();
+      await setUpWater(store);
+      await _pumpScreen(tester);
+
+      await _tap(tester, find.byKey(const ValueKey('relief-days-plus')));
+      expect(find.text('4 days'), findsOneWidget);
+      expect(find.textContaining('Smallest cuts'), findsOneWidget);
+      expect(find.textContaining('(100%)'), findsWidgets);
+      expect(find.textContaining('(50%)'), findsWidgets);
+
+      for (var i = 0; i < 3; i++) {
+        await _tap(tester, find.byKey(const ValueKey('relief-days-plus')));
+      }
+      expect(find.text('7 days'), findsOneWidget);
+      expect(find.textContaining('No plan lasts 7 days'), findsOneWidget);
+      expect(
+        find.text('Water: have 6 Bottles, need at least 7'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('days until relief cannot go below 1', (tester) async {
+      final store = _freshStore();
+      await setUpWater(store);
+      await store.updateSettings({'target_days': 1});
+      await _pumpScreen(tester);
+
+      final minus = tester.widget<IconButton>(
+        find.byKey(const ValueKey('relief-days-minus')),
+      );
+      expect(minus.onPressed, isNull);
+    });
+
+    testWidgets('planned items are left out of Make It Last', (tester) async {
+      final store = _freshStore();
+      await setUpWater(store, quantity: 10);
+      final water = (await store.listSupplies()).single.id;
+      await store.deductStock(water, 4); // 6 left, runs out in 1.5 days
+      await _pumpScreen(tester);
+
+      expect(find.text('Use 2 Bottles a day'), findsNothing);
+      expect(find.text('Other supplies should last 3 days.'), findsOneWidget);
+    });
+  });
+
+  group('shopping list', () {
+    /// Copies sent to the clipboard during the test.
+    List<String> captureClipboard(WidgetTester tester) {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      return copied;
+    }
+
+    Future<int> setUpShort(LocalStore store) async {
+      await store.updateSettings({'household_size': 2, 'target_days': 3});
+      return _add(
+        store,
+        'Water',
+        quantity: 2,
+        unit: 'Bottles',
+        perPersonDaily: 1,
+      );
+    }
+
+    testWidgets('add an item, tick it, and clear it', (tester) async {
+      final store = _freshStore();
+      await _pumpScreen(tester);
+
+      await _tap(tester, find.byKey(const ValueKey('shopping-add')));
+      await tester.enterText(
+        find.byKey(const ValueKey('shopping-name')),
+        'AA Batteries',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('shopping-quantity')),
+        '4',
+      );
+      await _tap(tester, find.text('Add'));
+
+      expect(find.text('AA Batteries'), findsOneWidget);
+      expect(find.text('Added by you · 4'), findsOneWidget);
+      final item = (await store.getShoppingList()).single;
+
+      await _tap(tester, find.byKey(ValueKey('shopping-check-${item.key}')));
+      expect((await store.getShoppingList()).single.checked, isTrue);
+
+      await _tap(tester, find.byKey(const ValueKey('shopping-clear')));
+      expect(find.text('AA Batteries'), findsNothing);
+      expect(await store.getShoppingList(), isEmpty);
+    });
+
+    testWidgets('the add dialog needs a name', (tester) async {
+      final store = _freshStore();
+      await _pumpScreen(tester);
+
+      await _tap(tester, find.byKey(const ValueKey('shopping-add')));
+      await _tap(tester, find.text('Add'));
+      expect(find.text('Enter a name'), findsOneWidget);
+
+      await _tap(tester, find.text('Cancel'));
+      expect(await store.getShoppingList(), isEmpty);
+    });
+
+    testWidgets('restock items can be ticked off', (tester) async {
+      final store = _freshStore();
+      final water = await setUpShort(store);
+      await _pumpScreen(tester);
+
+      expect(find.text('Buy 4'), findsOneWidget);
+      await _tap(tester, find.byKey(ValueKey('shopping-check-supply-$water')));
+      expect((await store.getShoppingList()).single.checked, isTrue);
+      final box = tester.widget<Checkbox>(
+        find.byKey(ValueKey('shopping-check-supply-$water')),
+      );
+      expect(box.value, isTrue);
+    });
+
+    testWidgets('items the user added can be removed', (tester) async {
+      final store = _freshStore();
+      final rope = await store.addShoppingItem({'name': 'Rope'});
+      await _pumpScreen(tester);
+
+      await _tap(tester, find.byKey(ValueKey('shopping-remove-${rope.key}')));
+      expect(find.text('Rope'), findsNothing);
+      expect(await store.getShoppingList(), isEmpty);
+    });
+
+    testWidgets('copies what is still to buy', (tester) async {
+      final store = _freshStore();
+      await setUpShort(store);
+      final rope = await store.addShoppingItem({'name': 'Rope'});
+      await store.setShoppingChecked(rope.key, true);
+      final copied = captureClipboard(tester);
+      await _pumpScreen(tester);
+
+      await _tap(tester, find.byKey(const ValueKey('shopping-share')));
+      expect(copied, ['ReadyStock shopping list\n- Water: 4 Bottles']);
+      expect(find.textContaining('Shopping list copied'), findsOneWidget);
+    });
+
+    testWidgets('copy is off when nothing is left to buy', (tester) async {
+      _freshStore();
+      await _pumpScreen(tester);
+
+      final share = tester.widget<TextButton>(
+        find.ancestor(
+          of: find.text('Copy to Share'),
+          matching: find.byWidgetPredicate((w) => w is TextButton),
+        ),
+      );
+      expect(share.onPressed, isNull);
+    });
   });
 }

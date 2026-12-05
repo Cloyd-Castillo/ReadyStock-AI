@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../utils/format.dart';
 import 'forecast.dart';
 import 'insights.dart';
+import 'ration_planner.dart';
 
 /// Error with a message that is safe to show to the user.
 class ApiException implements Exception {
@@ -109,6 +110,13 @@ class LocalStore {
   int _nextHistoryId = 1;
   int _nextNotificationId = 1;
 
+  /// Shopping list items the user added.
+  List<Map<String, dynamic>> _shopping = [];
+
+  /// Restock items ticked off on the shopping list (supply ids).
+  Set<int> _shoppingChecked = {};
+  int _nextShoppingId = 1;
+
   Future<void> _ensureLoaded() async {
     if (_loaded) return;
     _loading ??= _load();
@@ -141,6 +149,11 @@ class LocalStore {
         _nextSupplyId = data['next_supply_id'] as int? ?? 1;
         _nextHistoryId = data['next_history_id'] as int? ?? 1;
         _nextNotificationId = data['next_notification_id'] as int? ?? 1;
+        _shopping = _rows(data['shopping']);
+        _shoppingChecked = {
+          for (final id in (data['shopping_checked'] as List?) ?? []) id as int,
+        };
+        _nextShoppingId = data['next_shopping_id'] as int? ?? 1;
       } catch (_) {
         // Do not overwrite data we could not read.
         throw const ApiException('Saved data could not be read.');
@@ -159,6 +172,9 @@ class LocalStore {
         'next_supply_id': _nextSupplyId,
         'next_history_id': _nextHistoryId,
         'next_notification_id': _nextNotificationId,
+        'shopping': _shopping,
+        'shopping_checked': _shoppingChecked.toList()..sort(),
+        'next_shopping_id': _nextShoppingId,
       }),
     );
   }
@@ -895,6 +911,50 @@ class LocalStore {
     return isUnusualAmount(amount, past);
   }
 
+  /// F11 ration plan for [reliefDays] (default: target days), covering Water
+  /// (icon `water`) and Food (category Food) items with a daily need set.
+  /// Null when there are no such items.
+  Future<RationPlan?> getRationPlan({int? reliefDays}) async {
+    await _ensureLoaded();
+    final settings = _currentSettings();
+    final days = reliefDays ?? settings.targetDays;
+    if (days < _targetDaysRange.min || days > _targetDaysRange.max) {
+      throw ApiException(
+        'Days until relief must be from ${_targetDaysRange.min} to '
+        '${_targetDaysRange.max}',
+        status: 400,
+      );
+    }
+    final items = [for (final row in _sortedSupplies()) ?_rationItem(row)];
+    if (items.isEmpty) return null;
+    return planRations(
+      items,
+      householdSize: settings.householdSize,
+      reliefDays: days,
+    );
+  }
+
+  RationPlanItem? _rationItem(Map<String, dynamic> row) {
+    final perPerson = (row['per_person_daily'] as num?)?.toDouble();
+    if (perPerson == null) return null;
+    final group = row['icon'] == 'water'
+        ? 'water'
+        : row['category'] == 'Food'
+        ? 'food'
+        : null;
+    if (group == null) return null;
+    final toExpiry = _daysToExpiry(row['expiry_date'] as String?);
+    final expired = toExpiry != null && toExpiry < 0;
+    return RationPlanItem(
+      supplyId: row['id'] as int,
+      name: row['name'] as String,
+      unit: row['unit'] as String,
+      group: group,
+      quantity: expired ? 0 : row['quantity'] as int,
+      perPersonDaily: perPerson,
+    );
+  }
+
   String _daysText(double days) {
     if (days < 1) return 'less than a day';
     final rounded = days.round();
@@ -1084,6 +1144,7 @@ class LocalStore {
       'supplies': _supplies,
       'usage_history': _history,
       'notifications': _notifications,
+      'shopping_list': _shopping,
     };
   }
 
@@ -1092,9 +1153,133 @@ class LocalStore {
     _supplies = [];
     _history = [];
     _notifications = [];
+    _shopping = [];
+    _shoppingChecked = {};
     _nextSupplyId = 1;
     _nextHistoryId = 1;
     _nextNotificationId = 1;
+    _nextShoppingId = 1;
     await _save();
   }
+
+  // ---- shopping list (I4) ---------------------------------------------------
+
+  /// Restock items first (in restock order), then items the user added.
+  /// A tick on a restock item is dropped once it leaves the restock list
+  /// (restocked, deleted, or no longer short), so it never comes back ticked.
+  Future<List<ShoppingItem>> getShoppingList() async {
+    final restock = (await getReadiness()).restock;
+    final onList = {for (final i in restock) i.supplyId};
+    final stale = _shoppingChecked.difference(onList);
+    if (stale.isNotEmpty) {
+      _shoppingChecked.removeAll(stale);
+      await _save();
+    }
+    return [
+      for (final i in restock)
+        ShoppingItem(
+          supplyId: i.supplyId,
+          name: i.name,
+          amount: wholeUnits(i.shortfall),
+          unit: i.unit,
+          have: i.quantity,
+          need: i.requiredUnits,
+          checked: _shoppingChecked.contains(i.supplyId),
+        ),
+      for (final row in _shopping) _manualShoppingItem(row),
+    ];
+  }
+
+  ShoppingItem _manualShoppingItem(Map<String, dynamic> row) => ShoppingItem(
+    manualId: row['id'] as int,
+    name: row['name'] as String,
+    amount: row['quantity'] as int?,
+    checked: row['checked'] == true,
+  );
+
+  /// Adds an item to the shopping list: `name` (required) and an optional
+  /// whole-number `quantity`.
+  Future<ShoppingItem> addShoppingItem(Map<String, dynamic> body) async {
+    await _ensureLoaded();
+    final raw = body['name'];
+    final name = raw is String
+        ? raw.trim().replaceAll(RegExp(r'\s+'), ' ')
+        : '';
+    if (name.isEmpty || name.length > 100) {
+      throw const ApiException(
+        'Name is required and must be at most 100 characters',
+        status: 400,
+      );
+    }
+    final rawQuantity = body['quantity'];
+    int? quantity;
+    if (rawQuantity != null && rawQuantity != '') {
+      quantity = _asInt(rawQuantity);
+      if (quantity == null || quantity < 1 || quantity > _maxNumber) {
+        throw const ApiException(
+          'Quantity must be a whole number from 1 to $_maxNumber',
+          status: 400,
+        );
+      }
+    }
+    final row = <String, dynamic>{
+      'id': _nextShoppingId++,
+      'name': name,
+      'quantity': quantity,
+      'checked': false,
+      'created_at': _nowIso(),
+    };
+    _shopping.add(row);
+    await _save();
+    return _manualShoppingItem(row);
+  }
+
+  /// Ticks or unticks a shopping list line, by [ShoppingItem.key].
+  Future<void> setShoppingChecked(String key, bool checked) async {
+    await _ensureLoaded();
+    final manual = _shoppingKeyId(key, 'manual-');
+    final supply = _shoppingKeyId(key, 'supply-');
+    if (manual != null) {
+      _shoppingRow(manual)['checked'] = checked;
+    } else if (supply != null) {
+      final restock = (await getReadiness()).restock;
+      if (!restock.any((i) => i.supplyId == supply)) {
+        throw const ApiException(
+          'Item is not on the shopping list',
+          status: 404,
+        );
+      }
+      checked ? _shoppingChecked.add(supply) : _shoppingChecked.remove(supply);
+    } else {
+      throw const ApiException('Item is not on the shopping list', status: 404);
+    }
+    await _save();
+  }
+
+  /// Removes an item the user added. Restock items leave the list by
+  /// restocking them.
+  Future<void> removeShoppingItem(int manualId) async {
+    await _ensureLoaded();
+    _shopping.remove(_shoppingRow(manualId));
+    await _save();
+  }
+
+  /// Removes every ticked item the user added.
+  Future<void> clearCheckedShopping() async {
+    await _ensureLoaded();
+    _shopping.removeWhere((r) => r['checked'] == true);
+    await _save();
+  }
+
+  int? _shoppingKeyId(String key, String prefix) => key.startsWith(prefix)
+      ? int.tryParse(key.substring(prefix.length))
+      : null;
+
+  Map<String, dynamic> _shoppingRow(int id) => _shopping.firstWhere(
+    (r) => r['id'] == id,
+    orElse: () => throw const ApiException(
+      'Item is not on the shopping list',
+      status: 404,
+    ),
+  );
 }

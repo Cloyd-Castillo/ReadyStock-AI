@@ -160,3 +160,8 @@ bool isUnusualAmount(num amount, List<num> pastAmounts) {
   final z = zScore(amount, pastAmounts);
   return z != null && z.abs() > outlierZ;
 }
+
+/// Whole units to buy to cover [shortfall], rounded up. Ignores floating
+/// point noise, so 3.0000000000000004 is 3, not 4.
+int wholeUnits(double shortfall) =>
+    shortfall <= 0 ? 0 : (shortfall - 1e-9).ceil();
