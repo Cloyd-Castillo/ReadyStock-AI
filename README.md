@@ -70,15 +70,14 @@ Users record each supply with its quantity, unit, priority, minimum stock level,
 - Clear all data
 
 ## Screenshots
-
-
-| Dashboard | Inventory | Item Details |
+ 
+| Dashboard | Inventory | Add Supply |
 |:---:|:---:|:---:|
-| ![Dashboard](screenshots/dashboard.png) | ![Inventory](screenshots/inventory.png) | ![Item Details](screenshots/item-details.png) |
-
-| Add Supply | Usage History | Notifications | Settings |
-|:---:|:---:|:---:|:---:|
-| ![Add Supply](screenshots/add-supply.png) | ![Usage History](screenshots/history.png) | ![Notifications](screenshots/notifications.png) | ![Settings](screenshots/settings.png) |
+| <img src="screenshots/dashboard.png" width="250" alt="Dashboard"> | <img src="screenshots/inventory.png" width="250" alt="Inventory"> | <img src="screenshots/add-supply.png" width="250" alt="Add Supply"> |
+ 
+| Usage History | Notifications | Settings |
+|:---:|:---:|:---:|
+| <img src="screenshots/history.png" width="250" alt="Usage History"> | <img src="screenshots/notifications.png" width="250" alt="Notifications"> | <img src="screenshots/settings.png" width="250" alt="Settings"> |
 
 ## Technology Stack
 
