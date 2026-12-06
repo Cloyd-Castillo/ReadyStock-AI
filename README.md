@@ -22,6 +22,10 @@ phone and open it (allow "install from unknown sources" when asked).
 - All logic (stock status, low/out/expiry notifications, history, dashboard numbers)
   is in `lib/data/store.dart`. The screens call it through `ApiService.instance`.
 
+## Class demo
+
+Settings > Load Demo Data fills the app with 90 days of sample supplies and usage, moved so they end today. The step-by-step walkthrough is in `docs/demo-script.md`. The data comes from `analysis/make_sample_data.py`, which also feeds the notebook in `analysis/`.
+
 ## Family Sync over Wi-Fi (demo)
 
 Family Sync is optional. One laptop runs `readystock-backend`, and phones on the same

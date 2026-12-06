@@ -13,6 +13,7 @@ import 'insights.dart';
 import 'ration_planner.dart';
 import 'typhoon.dart';
 
+part 'store_demo.dart';
 part 'store_sync.dart';
 
 /// Where the F7 typhoon check gets storm data (GDACS in the app, a fake in

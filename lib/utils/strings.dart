@@ -434,6 +434,29 @@ const Map<String, (String, String)> appStrings = {
   ),
   'settings.clearConfirm': ('Clear', 'Burahin'),
   'settings.cleared': ('All data cleared.', 'Nabura ang lahat ng data.'),
+  'settings.demo': ('Load Demo Data', 'I-load ang Demo Data'),
+  'settings.demoSubtitle': (
+    'For presentations: 90 days of sample supplies and usage',
+    'Para sa presentasyon: 90 araw ng sample na supply at paggamit',
+  ),
+  'settings.demoTitle': ('Load demo data?', 'I-load ang demo data?'),
+  'settings.demoBody': (
+    'This replaces all supplies, usage history, notifications and the shopping list on this phone with sample data for a household of 5. The last day of the sample becomes today. This cannot be undone.',
+    'Papalitan nito ang lahat ng supply, kasaysayan ng paggamit, abiso at listahan ng bibilhin sa phone na ito ng sample na data para sa sambahayang may 5 tao. Ang huling araw ng sample ay magiging ngayong araw. Hindi na ito maibabalik.',
+  ),
+  'settings.demoConfirm': ('Load', 'I-load'),
+  'settings.demoLoaded': (
+    'Demo data loaded: {count} supplies.',
+    'Na-load ang demo data: {count} na supply.',
+  ),
+  'demo.inHousehold': (
+    'Leave the family household first: demo data would be shared with everyone in it.',
+    'Umalis muna sa sambahayan sa Family Sync: maibabahagi ang demo data sa lahat ng kasali.',
+  ),
+  'demo.invalid': (
+    'The demo data could not be read.',
+    'Hindi mabasa ang demo data.',
+  ),
   'settings.aboutSection': ('About', 'Tungkol'),
   'settings.about': ('About ReadyStock', 'Tungkol sa ReadyStock'),
   'settings.aboutSubtitle': (

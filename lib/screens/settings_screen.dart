@@ -316,6 +316,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           trailing: const Icon(Icons.chevron_right, color: Colors.red),
           onTap: _showClearDataDialog,
         ),
+        _settingsCard(
+          key: const ValueKey('setting-demo'),
+          icon: Icons.slideshow_outlined,
+          title: tr('settings.demo'),
+          subtitle: tr('settings.demoSubtitle'),
+          trailing: const Icon(Icons.chevron_right, color: kNavy),
+          onTap: _confirmLoadDemo,
+        ),
 
         const SizedBox(height: 25),
 
@@ -554,6 +562,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) showMessage(context, tr('settings.cleared'));
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message);
+    }
+  }
+
+  Future<void> _confirmLoadDemo() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(tr('settings.demoTitle')),
+        content: Text(tr('settings.demoBody')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(tr('common.cancel')),
+          ),
+          TextButton(
+            key: const ValueKey('demo-confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(tr('settings.demoConfirm')),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await _loadDemo();
+  }
+
+  Future<void> _loadDemo() async {
+    try {
+      final text = await rootBundle.loadString(demoDataAsset);
+      final count = await ApiService.instance.loadDemoData(
+        jsonDecode(text) as Map<String, dynamic>,
+      );
+      await _load();
+      if (mounted) {
+        showMessage(context, tr('settings.demoLoaded', {'count': count}));
+      }
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    } on FormatException {
+      if (mounted) showMessage(context, tr('demo.invalid'));
     }
   }
 

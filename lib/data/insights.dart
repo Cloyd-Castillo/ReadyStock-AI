@@ -27,7 +27,10 @@ const int wasteCheckDays = 30;
 const int outlierMinSamples = 5;
 
 /// A deduction is unusual when its z-score is above this (in absolute value).
-const double outlierZ = 2;
+/// 3 (owner decision C3, from the D5 notebook): at 2 the app asked on about 1
+/// in 10 normal deductions; at 3 about 1 in 30, still catching most
+/// extra-zero typing slips.
+const double outlierZ = 3;
 
 int weightOf(String priority) => priorityWeight[priority] ?? 1;
 

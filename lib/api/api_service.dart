@@ -7,9 +7,12 @@ import '../data/typhoon.dart';
 
 // Screens import ApiException (and the sync types) from here.
 export '../data/store.dart'
-    show ApiException, LocalStore, MemoryStorage, StoreSync;
+    show ApiException, LocalStore, MemoryStorage, StoreDemo, StoreSync;
 export '../data/sync.dart'
     show SyncApi, SyncEngine, SyncError, SyncException, TokenStore;
+
+/// D7: the 90-day sample data that Settings > Load Demo Data reads.
+const String demoDataAsset = 'assets/demo/readystock_demo.json';
 
 /// Keeps the family sync session token in the platform's secure storage
 /// (Android Keystore / iOS Keychain), not with the app data.

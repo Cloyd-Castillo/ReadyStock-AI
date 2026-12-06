@@ -1,0 +1,21 @@
+supply_name,moving average (F1),regression (F10),"app rule (F10, else F1)",actual use in test week
+3-in-1 Coffee,6.71,3.66,3.66,16
+AA Batteries,0.94,1.09,1.09,3
+Alcohol 70%,0.0,,0.0,0
+Bandages,2.0,,2.0,3
+Bath Soap,1.43,,1.43,3
+Biscuits,2.43,2.51,2.51,3
+Candles,0.0,,0.0,0
+Canned Sardines,1.9,1.19,1.19,5
+Corned Beef,2.57,1.78,1.78,2
+Drinking Water,2.78,5.46,5.46,45
+Emergency Blanket,0.0,,0.0,0
+Face Masks,1.86,4.4,4.4,1
+Instant Noodles,1.86,2.41,2.41,3
+Matches,0.0,,0.0,0
+Oral Rehydration Salts,0.0,,0.0,0
+Paracetamol,0.27,1.65,1.65,1
+Powdered Milk,1.27,,1.27,2
+Rice,2.57,2.09,2.09,10
+Toilet Paper,1.63,1.9,1.9,8
+Water Purification Tablets,0.0,,0.0,0

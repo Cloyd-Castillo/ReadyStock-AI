@@ -1,0 +1,13 @@
+item,moving average (F1),regression (F10),winner,CV
+Drinking Water,8.15,7.1,regression,0.52
+3-in-1 Coffee,5.36,4.23,regression,0.65
+Rice,3.14,2.75,regression,0.83
+Face Masks,1.97,3.32,moving average,0.96
+Canned Sardines,2.78,2.38,regression,0.99
+Biscuits,2.3,1.52,regression,1.1
+Instant Noodles,3.22,1.82,regression,1.14
+Corned Beef,2.03,1.25,regression,1.45
+Toilet Paper,1.87,1.48,regression,1.54
+Paracetamol,1.76,1.97,moving average,2.12
+AA Batteries,2.12,1.59,regression,2.15
+Bandages,4.0,2.46,regression,2.32

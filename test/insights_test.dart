@@ -151,5 +151,14 @@ void main() {
       expect(isUnusualAmount(50, past), isTrue);
       expect(isUnusualAmount(5, past), isFalse);
     });
+
+    test('the cutoff is |z| > 3 (C3)', () {
+      expect(outlierZ, 3);
+      // mean 3, population sd sqrt(2)
+      const past = [1, 2, 3, 4, 5];
+      expect(isUnusualAmount(7, past), isFalse); // z = 2.83
+      expect(isUnusualAmount(8, past), isTrue); // z = 3.54
+      expect(isUnusualAmount(0, past), isFalse); // z = -2.12
+    });
   });
 }
