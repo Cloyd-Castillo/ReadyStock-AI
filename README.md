@@ -1,7 +1,60 @@
 # ReadyStock
 
 Flutter app for tracking emergency supplies. Everything is stored **on the phone**
-(no server, no Node/npm needed). Works offline.
+and works offline. No server or Node/npm is needed. The only exception is the optional
+Family Sync, which uses a small server on a laptop (see below).
+
+## Features
+
+The original app tracks supplies, stock changes, low/out-of-stock alerts and usage
+history. This branch adds:
+
+- **Days-left forecast.** It estimates how many days each item will last from its usage
+  history. The estimate shows on the item's details and drives the "likely to run out
+  soon" and "likely to expire before you use it" alerts. Use "Deduct Stock" whenever you
+  use an item, and the estimate appears.
+- **Unusual amount check.** If you add or deduct far more than usual, the app asks you
+  to confirm first.
+- **Readiness score.** Tap the Readiness card on the dashboard to open it. It shows
+  whether your supplies cover your household for the number of days you're preparing
+  for. Set the household size and the number of days in Settings, and set a "daily need
+  per person" on your important items.
+- **Shopping list.** It's on the Readiness screen. Items you're short of are added
+  automatically with how many to buy, and you can add your own. Tick items off as you
+  shop, and tap "Copy to Share" to paste the list into a message.
+- **Disaster Mode and ration plan.** Turn on Disaster Mode in Settings and enter how
+  many days until help arrives. The app then plans daily water and food rations that
+  last until then with the smallest cuts, using uniform-cost search. If no plan lasts,
+  it lists what to restock.
+- **Typhoon alerts.** Choose your region in Settings. The app checks the GDACS feed at
+  most once an hour (it needs internet) and notifies you about storms near you. Always
+  follow PAGASA advisories as well.
+- **English and Filipino.** Go to Settings > Language. The whole app switches right
+  away.
+- **Tutorial and Help & Guide.** A first-run tutorial walks through the app. Settings >
+  Help & Guide has searchable guides, common problems, and a way to replay the tutorial.
+- **Family Sync (optional).** Members of a household share one inventory through a
+  server on the same Wi-Fi. Setup is below.
+- **Load Demo Data.** In Settings. It fills the app with 90 days of sample data for a
+  demo.
+
+`analysis/` has a Jupyter notebook that analyzes synthetic usage data. It covers usage
+trends, the forecast, outliers, and a BFS vs UCS comparison for the ration planner.
+See `analysis/README.md`.
+
+## Screenshots
+
+First-run tutorial, on an Android phone:
+
+| Dashboard | Days left | Readiness | Family Sync |
+|---|---|---|---|
+| <img src="screenshots/tutorial_dashboard.png" width="200"> | <img src="screenshots/tutorial_days_left.png" width="200"> | <img src="screenshots/tutorial_readiness.png" width="200"> | <img src="screenshots/tutorial_family_sync.png" width="200"> |
+
+With the demo data loaded:
+
+| Item details | Readiness | Ration plan | Notifications |
+|---|---|---|---|
+| <img src="tool/screenshots/03_item_rice.png" width="200"> | <img src="tool/screenshots/06_readiness.png" width="200"> | <img src="tool/screenshots/07_relief_plan.png" width="200"> | <img src="tool/screenshots/08_notifications.png" width="200"> |
 
 ## Run
 
@@ -24,7 +77,7 @@ phone and open it (allow "install from unknown sources" when asked).
 
 ## Class demo
 
-Settings > Load Demo Data fills the app with 90 days of sample supplies and usage, moved so they end today. The step-by-step walkthrough is in `docs/demo-script.md`. The data comes from `analysis/make_sample_data.py`, which also feeds the notebook in `analysis/`.
+Settings > Load Demo Data fills the app with 90 days of sample supplies and usage, moved so they end today. The data comes from `analysis/make_sample_data.py`, which also feeds the notebook in `analysis/`.
 
 ## Family Sync over Wi-Fi (demo)
 
@@ -74,6 +127,8 @@ permits cleartext in every build, because Android cannot limit it to LAN address
 The GDACS typhoon feed stays HTTPS-only. A real deployment needs the API served over
 HTTPS, and that exception removed. Server details and endpoints are in
 `readystock-backend/README.md`.
+
 ## Tests
 
-    flutter test
+    flutter test                      # app
+    cd readystock-backend; npm test   # Family Sync server
