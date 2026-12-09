@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../api/api_service.dart';
 import '../models/models.dart';
+import '../utils/strings.dart';
 import '../utils/ui_helpers.dart';
 import 'add_supply_screen.dart';
 import 'item_details_screen.dart';
+import 'tutorial/tutorial_target.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
@@ -120,9 +122,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             const SizedBox(height: 120),
             Center(
               child: Text(
-                hasFilter
-                    ? 'No supplies found.'
-                    : 'No supplies yet. Tap + to add one.',
+                tr(hasFilter ? 'inventory.noResults' : 'inventory.empty'),
                 style: const TextStyle(color: Colors.grey, fontSize: 16),
               ),
             ),
@@ -139,7 +139,13 @@ class _InventoryScreenState extends State<InventoryScreen> {
         itemCount: supplies.length,
         itemBuilder: (context, index) {
           final supply = supplies[index];
-          return SupplyCard(supply: supply, onTap: () => _openDetails(supply));
+          return TutorialTarget(
+            id: 'supply-${supply.id}',
+            child: SupplyCard(
+              supply: supply,
+              onTap: () => _openDetails(supply),
+            ),
+          );
         },
       ),
     );
@@ -154,9 +160,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        title: const Text(
-          'Inventory',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24),
+        title: Text(
+          tr('inventory.title'),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 24),
         ),
       ),
       body: Column(
@@ -168,7 +174,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               controller: searchController,
               onChanged: _onSearchChanged,
               decoration: InputDecoration(
-                hintText: 'Search supplies...',
+                hintText: tr('inventory.search'),
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
                 fillColor: const Color(0xFFF0F4F7),
@@ -192,7 +198,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 return Padding(
                   padding: const EdgeInsets.only(right: 10),
                   child: ChoiceChip(
-                    label: Text(categories[index]),
+                    label: Text(trLabel(categories[index])),
                     selected: isSelected,
                     onSelected: (_) {
                       setState(() => selectedCategory = index);
@@ -219,11 +225,14 @@ class _InventoryScreenState extends State<InventoryScreen> {
       ),
 
       // ADD SUPPLY BUTTON
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openAdd,
-        backgroundColor: kNavy,
-        foregroundColor: Colors.white,
-        child: const Icon(Icons.add),
+      floatingActionButton: TutorialTarget(
+        id: 'inventory-add',
+        child: FloatingActionButton(
+          onPressed: _openAdd,
+          backgroundColor: kNavy,
+          foregroundColor: Colors.white,
+          child: const Icon(Icons.add),
+        ),
       ),
     );
   }
@@ -317,7 +326,7 @@ class SupplyCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                _pill(supply.priority, priorityColor(supply.priority)),
+                _pill(trLabel(supply.priority), priorityColor(supply.priority)),
                 if (supply.status != 'available') ...[
                   const SizedBox(height: 6),
                   _pill(statusLabel(supply.status), statusColor(supply.status)),

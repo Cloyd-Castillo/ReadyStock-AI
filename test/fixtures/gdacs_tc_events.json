@@ -1,0 +1,378 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "bbox": [
+    86.14,
+    -5.21,
+    86.14,
+    -5.21
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     86.14,
+     -5.21
+    ]
+   },
+   "properties": {
+    "eventtype": "TC",
+    "eventid": 1001353,
+    "episodeid": 12,
+    "eventname": "BERTRAND-27",
+    "glide": "",
+    "name": "Tropical Cyclone BERTRAND-27",
+    "description": "Tropical Cyclone BERTRAND-27",
+    "htmldescription": "Green Tropical Cyclone BERTRAND-27 off-shore from: 03 Dec 2026  to: 05 Dec 2026 .",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001353&episodeid=12",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1001353&episodeid=12&eventtype=TC",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=1001353"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 1,
+    "istemporary": "false",
+    "iscurrent": "true",
+    "country": "",
+    "fromdate": "2026-12-03T06:00:00",
+    "todate": "2026-12-05T06:00:00",
+    "datemodified": "2026-12-05T08:35:10",
+    "iso3": "",
+    "source": "RSMC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "countryonland": "",
+    "affectedcountries": [],
+    "severitydata": {
+     "severity": 211.10976,
+     "severitytext": "Severe Tropical Storm (maximum wind speed of 211 km/h)",
+     "severityunit": "km/h"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    169,
+    -11,
+    169,
+    -11
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     169,
+     -11
+    ]
+   },
+   "properties": {
+    "eventtype": "TC",
+    "eventid": 1001354,
+    "episodeid": 4,
+    "eventname": "XAVIER-26",
+    "glide": "",
+    "name": "Tropical Cyclone XAVIER-26",
+    "description": "Tropical Cyclone XAVIER-26",
+    "htmldescription": "Green Tropical Cyclone XAVIER-26 in Solomon Islands from: 03 Dec 2026  to: 05 Dec 2026 .",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001354&episodeid=4",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1001354&episodeid=4&eventtype=TC",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=1001354"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 1,
+    "istemporary": "false",
+    "iscurrent": "true",
+    "country": "Solomon Islands",
+    "fromdate": "2026-12-03T12:00:00",
+    "todate": "2026-12-05T00:00:00",
+    "datemodified": "2026-12-05T09:35:13",
+    "iso3": "SLB",
+    "source": "JTWC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "countryonland": "",
+    "affectedcountries": [],
+    "severitydata": {
+     "severity": 83.3328,
+     "severitytext": "Tropical Storm (maximum wind speed of 83 km/h)",
+     "severityunit": "km/h"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    -168.8,
+    -11.8,
+    -168.8,
+    -11.8
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -168.8,
+     -11.8
+    ]
+   },
+   "properties": {
+    "eventtype": "TC",
+    "eventid": 1001350,
+    "episodeid": 23,
+    "eventname": "XAVIER-26",
+    "glide": "",
+    "name": "Tropical Cyclone XAVIER-26",
+    "description": "Tropical Cyclone XAVIER-26",
+    "htmldescription": "Green Tropical Cyclone XAVIER-26 in Cook Islands from: 15 Nov 2026  to: 23 Nov 2026 .",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001350&episodeid=23",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1001350&episodeid=23&eventtype=TC",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=1001350"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 1,
+    "istemporary": "false",
+    "iscurrent": "false",
+    "country": "Cook Islands",
+    "fromdate": "2026-11-15T06:00:00",
+    "todate": "2026-11-23T00:00:00",
+    "datemodified": "2026-11-23T02:20:04",
+    "iso3": "COK",
+    "source": "JTWC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "countryonland": "",
+    "affectedcountries": [],
+    "severitydata": {
+     "severity": 240.7392,
+     "severitytext": "Tropical Depression (maximum wind speed of 241 km/h)",
+     "severityunit": "km/h"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    127.4,
+    31.2,
+    127.4,
+    31.2
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     127.4,
+     31.2
+    ]
+   },
+   "properties": {
+    "eventtype": "TC",
+    "eventid": 1001338,
+    "episodeid": 46,
+    "eventname": "CHAMPI-26",
+    "glide": "TC-2026-000192-GUM",
+    "name": "Tropical Cyclone CHAMPI-26",
+    "description": "Tropical Cyclone CHAMPI-26",
+    "htmldescription": "Red Tropical Cyclone CHAMPI-26 in Philippines, Guam, Northern Mariana Islands, Japan, China, South Korea from: 14 Oct 2026  to: 25 Oct 2026 .",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Red/TC.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001338&episodeid=46",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1001338&episodeid=46&eventtype=TC",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=1001338"
+    },
+    "alertlevel": "Red",
+    "alertscore": 3,
+    "episodealertlevel": "Green",
+    "episodealertscore": 1,
+    "istemporary": "false",
+    "iscurrent": "false",
+    "country": "Philippines, Guam, Northern Mariana Islands, Japan, China, South Korea",
+    "fromdate": "2026-10-14T12:00:00",
+    "todate": "2026-10-25T18:00:00",
+    "datemodified": "2026-10-26T22:00:19",
+    "iso3": "GUM",
+    "source": "JTWC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "countryonland": "",
+    "affectedcountries": [
+     {
+      "iso2": "PH",
+      "iso3": "PHL",
+      "countryname": "Philippines"
+     },
+     {
+      "iso2": "GU",
+      "iso3": "GUM",
+      "countryname": "Guam"
+     },
+     {
+      "iso2": "JP",
+      "iso3": "JPN",
+      "countryname": "Japan"
+     },
+     {
+      "iso2": "CN",
+      "iso3": "CHN",
+      "countryname": "China"
+     },
+     {
+      "iso2": "KR",
+      "iso3": "KOR",
+      "countryname": "South Korea"
+     }
+    ],
+    "severitydata": {
+     "severity": 296.2944,
+     "severitytext": "Tropical Storm (maximum wind speed of 296 km/h)",
+     "severityunit": "km/h"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    170.2,
+    33.8,
+    170.2,
+    33.8
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     170.2,
+     33.8
+    ]
+   },
+   "properties": {
+    "eventtype": "TC",
+    "eventid": 1001298,
+    "episodeid": 28,
+    "eventname": "PEILOU-26",
+    "glide": "TC-2026-000144-CHN",
+    "name": "Tropical Cyclone PEILOU-26",
+    "description": "Tropical Cyclone PEILOU-26",
+    "htmldescription": "Green Tropical Cyclone PEILOU-26 in Philippines from: 04 Aug 2026  to: 13 Aug 2026 .",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001298&episodeid=28",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1001298&episodeid=28&eventtype=TC",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=1001298"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 1,
+    "istemporary": "false",
+    "iscurrent": "false",
+    "country": "Philippines",
+    "fromdate": "2026-08-04T18:00:00",
+    "todate": "2026-08-13T18:00:00",
+    "datemodified": "2026-08-14T21:00:28",
+    "iso3": "PHL",
+    "source": "JTWC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "countryonland": "",
+    "affectedcountries": [
+     {
+      "iso2": "PH",
+      "iso3": "PHL",
+      "countryname": "Philippines"
+     }
+    ],
+    "severitydata": {
+     "severity": 74.0736,
+     "severitytext": "Tropical Depression (maximum wind speed of 74 km/h)",
+     "severityunit": "km/h"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    114.5,
+    22.9,
+    114.5,
+    22.9
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.5,
+     22.9
+    ]
+   },
+   "properties": {
+    "eventtype": "TC",
+    "eventid": 1001294,
+    "episodeid": 13,
+    "eventname": "NOUL-26",
+    "glide": "",
+    "name": "Tropical Cyclone NOUL-26",
+    "description": "Tropical Cyclone NOUL-26",
+    "htmldescription": "Orange Tropical Cyclone NOUL-26 in China, Philippines from: 23 Jul 2026  to: 26 Jul 2026 .",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/TC.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/TC.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001294&episodeid=13",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1001294&episodeid=13&eventtype=TC",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=1001294"
+    },
+    "alertlevel": "Orange",
+    "alertscore": 2,
+    "episodealertlevel": "Orange",
+    "episodealertscore": 2,
+    "istemporary": "false",
+    "iscurrent": "false",
+    "country": "China, Philippines",
+    "fromdate": "2026-07-23T06:00:00",
+    "todate": "2026-07-26T00:00:00",
+    "datemodified": "2026-07-27T00:37:14",
+    "iso3": "CHN",
+    "source": "JTWC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "countryonland": "",
+    "affectedcountries": [
+     {
+      "iso2": "CN",
+      "iso3": "CHN",
+      "countryname": "China"
+     },
+     {
+      "iso2": "PH",
+      "iso3": "PHL",
+      "countryname": "Philippines"
+     }
+    ],
+    "severitydata": {
+     "severity": 157.4064,
+     "severitytext": "Hurricane/Typhoon > 74 mph (maximum wind speed of 157 km/h)",
+     "severityunit": "km/h"
+    }
+   }
+  }
+ ]
+}

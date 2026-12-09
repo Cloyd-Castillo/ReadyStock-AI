@@ -1,0 +1,162 @@
+{
+ "now": "2026-11-30T04:00:00.000Z",
+ "readiness": 100.0,
+ "items": [
+  {
+   "name": "Drinking Water",
+   "ma_rate": 6.428571428571429,
+   "lr_rate": 4.015127919911012
+  },
+  {
+   "name": "Rice",
+   "ma_rate": 1.4285714285714286,
+   "lr_rate": 1.8131256952169075
+  },
+  {
+   "name": "Canned Sardines",
+   "ma_rate": 0.7142857142857143,
+   "lr_rate": 0.817797552836485
+  },
+  {
+   "name": "Instant Noodles",
+   "ma_rate": 0.42857142857142855,
+   "lr_rate": 0.8411568409343715
+  },
+  {
+   "name": "Corned Beef",
+   "ma_rate": 0.2857142857142857,
+   "lr_rate": null
+  },
+  {
+   "name": "Biscuits",
+   "ma_rate": 0.2857142857142857,
+   "lr_rate": 0.8093596059113298
+  },
+  {
+   "name": "Powdered Milk",
+   "ma_rate": 0.2857142857142857,
+   "lr_rate": null
+  },
+  {
+   "name": "3-in-1 Coffee",
+   "ma_rate": 2.0,
+   "lr_rate": 3.6311457174638484
+  },
+  {
+   "name": "Paracetamol",
+   "ma_rate": 0.14285714285714285,
+   "lr_rate": 0.289432703003337
+  },
+  {
+   "name": "Oral Rehydration Salts",
+   "ma_rate": 0.0,
+   "lr_rate": null
+  },
+  {
+   "name": "First Aid Kit",
+   "ma_rate": 0.0,
+   "lr_rate": null
+  },
+  {
+   "name": "Bandages",
+   "ma_rate": 0.42857142857142855,
+   "lr_rate": null
+  },
+  {
+   "name": "Alcohol 70%",
+   "ma_rate": 0.0,
+   "lr_rate": null
+  },
+  {
+   "name": "Face Masks",
+   "ma_rate": 0.14285714285714285,
+   "lr_rate": 0.7067853170189099
+  },
+  {
+   "name": "AA Batteries",
+   "ma_rate": 0.42857142857142855,
+   "lr_rate": 0.46384872080088996
+  },
+  {
+   "name": "Candles",
+   "ma_rate": 0.0,
+   "lr_rate": null
+  },
+  {
+   "name": "Flashlight",
+   "ma_rate": 0.0,
+   "lr_rate": null
+  },
+  {
+   "name": "Battery Radio",
+   "ma_rate": 0.0,
+   "lr_rate": null
+  },
+  {
+   "name": "Matches",
+   "ma_rate": 0.0,
+   "lr_rate": null
+  },
+  {
+   "name": "Go Bag",
+   "ma_rate": 0.0,
+   "lr_rate": null
+  },
+  {
+   "name": "Whistle",
+   "ma_rate": 0.0,
+   "lr_rate": null
+  },
+  {
+   "name": "Emergency Blanket",
+   "ma_rate": 0.0,
+   "lr_rate": null
+  },
+  {
+   "name": "Water Purification Tablets",
+   "ma_rate": 0.0,
+   "lr_rate": null
+  },
+  {
+   "name": "Bath Soap",
+   "ma_rate": 0.42857142857142855,
+   "lr_rate": null
+  },
+  {
+   "name": "Toilet Paper",
+   "ma_rate": 1.1428571428571428,
+   "lr_rate": 0.5646273637374861
+  }
+ ],
+ "short_day": {
+  "date": "2026-11-10",
+  "quantities": {
+   "3-in-1 Coffee": 11,
+   "AA Batteries": 0,
+   "Alcohol 70%": 1,
+   "Bandages": 0,
+   "Bath Soap": 2,
+   "Battery Radio": 1,
+   "Biscuits": 1,
+   "Candles": 0,
+   "Canned Sardines": 0,
+   "Corned Beef": 5,
+   "Drinking Water": 0,
+   "Emergency Blanket": 3,
+   "Face Masks": 15,
+   "First Aid Kit": 1,
+   "Flashlight": 2,
+   "Go Bag": 1,
+   "Instant Noodles": 1,
+   "Matches": 2,
+   "Oral Rehydration Salts": 5,
+   "Paracetamol": 15,
+   "Powdered Milk": 6,
+   "Rice": 11,
+   "Toilet Paper": 0,
+   "Water Purification Tablets": 8,
+   "Whistle": 3
+  },
+  "readiness": 49.73544973544974
+ }
+}

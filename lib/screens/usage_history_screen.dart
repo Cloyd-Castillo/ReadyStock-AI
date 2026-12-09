@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_service.dart';
 import '../models/models.dart';
 import '../utils/format.dart';
+import '../utils/strings.dart';
 import '../utils/ui_helpers.dart';
 
 class UsageHistoryScreen extends StatefulWidget {
@@ -59,12 +60,12 @@ class _UsageHistoryScreenState extends State<UsageHistoryScreen> {
         onRefresh: () => _load(showSpinner: false),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 120),
+          children: [
+            const SizedBox(height: 120),
             Center(
               child: Text(
-                'No usage history yet.',
-                style: TextStyle(fontSize: 16, color: Colors.black54),
+                tr('history.empty'),
+                style: const TextStyle(fontSize: 16, color: Colors.black54),
               ),
             ),
           ],
@@ -142,7 +143,7 @@ class _UsageHistoryScreenState extends State<UsageHistoryScreen> {
       appBar: AppBar(
         backgroundColor: kNavy,
         foregroundColor: Colors.white,
-        title: const Text('Usage History'),
+        title: Text(tr('history.title')),
         centerTitle: true,
       ),
       body: _buildBody(),

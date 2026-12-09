@@ -1,0 +1,50 @@
+[
+ {
+  "problem": "missing_amount",
+  "id": 245
+ },
+ {
+  "problem": "missing_amount",
+  "id": 804
+ },
+ {
+  "problem": "missing_supply_id",
+  "id": 81
+ },
+ {
+  "problem": "missing_supply_id",
+  "id": 91
+ },
+ {
+  "problem": "bad_date",
+  "id": 244
+ },
+ {
+  "problem": "bad_date",
+  "id": 917
+ },
+ {
+  "problem": "bad_date",
+  "id": 339
+ },
+ {
+  "problem": "typo_10x",
+  "id": 78
+ },
+ {
+  "problem": "typo_10x",
+  "id": 930
+ },
+ {
+  "problem": "typo_10x",
+  "id": 309
+ },
+ {
+  "problem": "duplicate",
+  "id": 641
+ },
+ {
+  "problem": "duplicate",
+  "id": 145
+ }
+]

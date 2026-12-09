@@ -1,19 +1,9 @@
 // Pure-Dart formatting helpers (no Flutter imports).
 
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+import 'strings.dart';
+
+/// Short month name in the current language, [month] from 1 to 12.
+String _month(int month) => tr('month.$month');
 
 String _time(DateTime d) {
   final hour12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
@@ -30,11 +20,11 @@ String formatTimestamp(DateTime local, {DateTime? now}) {
   final todayDate = DateTime(current.year, current.month, current.day);
   final diff = todayDate.difference(day).inDays;
 
-  if (diff == 0) return 'Today, ${_time(local)}';
-  if (diff == 1) return 'Yesterday, ${_time(local)}';
+  if (diff == 0) return tr('time.today', {'time': _time(local)});
+  if (diff == 1) return tr('time.yesterday', {'time': _time(local)});
 
   final d = local.day.toString().padLeft(2, '0');
-  final base = '${_months[local.month - 1]} $d';
+  final base = '${_month(local.month)} $d';
   if (local.year == current.year) return '$base, ${_time(local)}';
   return '$base, ${local.year}, ${_time(local)}';
 }
@@ -67,11 +57,11 @@ DateTime? parseApiDate(String? value) {
 /// "Jan 15, 2027" from a yyyy-MM-dd string.
 String formatLongDate(String isoDate) {
   final parts = isoDate.split('-').map(int.parse).toList();
-  return '${_months[parts[1] - 1]} ${parts[2]}, ${parts[0]}';
+  return '${_month(parts[1])} ${parts[2]}, ${parts[0]}';
 }
 
 /// "Jan 2027" from a yyyy-MM-dd string.
 String formatMonthYear(String isoDate) {
   final parts = isoDate.split('-').map(int.parse).toList();
-  return '${_months[parts[1] - 1]} ${parts[0]}';
+  return '${_month(parts[1])} ${parts[0]}';
 }

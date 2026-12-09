@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const { HttpError, parseId } = require('./util');
 const { createServices } = require('./services');
+const { createFamilyRouter } = require('./family/routes');
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a));
@@ -22,6 +23,9 @@ function createApp({ db, apiKey = '', now } = {}) {
     db.prepare('SELECT 1').get();
     res.json({ status: 'ok' });
   });
+
+  // Phase 3 accounts and family sync: own bearer-token login, so before the API key.
+  app.use('/api', createFamilyRouter(db, { now }));
 
   if (apiKey) {
     app.use('/api', (req, res, next) => {

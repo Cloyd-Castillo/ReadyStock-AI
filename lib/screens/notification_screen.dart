@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_service.dart';
 import '../models/models.dart';
 import '../utils/format.dart';
+import '../utils/strings.dart';
 import '../utils/ui_helpers.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -14,6 +15,9 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   List<AppNotification> notifications = [];
+
+  /// Hides the "Turn on Disaster Mode" button once it is on.
+  bool disasterMode = false;
   bool loading = true;
   String? error;
 
@@ -32,9 +36,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     try {
       final result = await ApiService.instance.listNotifications();
+      final settings = await ApiService.instance.getSettings();
       if (!mounted) return;
       setState(() {
         notifications = result;
+        disasterMode = settings.disasterMode;
         loading = false;
         error = null;
       });
@@ -74,6 +80,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  Future<void> _turnOnDisasterMode() async {
+    try {
+      final settings = await ApiService.instance.updateSettings({
+        'disaster_mode': true,
+      });
+      if (!mounted) return;
+      setState(() => disasterMode = settings.disasterMode);
+      showMessage(context, tr('typhoon.turnedOn'));
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    }
+  }
+
   IconData getIcon(String type) {
     switch (type) {
       case 'low':
@@ -84,6 +103,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return Icons.check_circle_outline;
       case 'expiry':
         return Icons.access_time;
+      case 'forecast':
+        return Icons.trending_down;
+      case 'waste':
+        return Icons.recycling;
+      case 'disaster_alert':
+        return Icons.cyclone;
+      case 'sync_conflict':
+        return Icons.sync_problem;
       default:
         return Icons.notifications;
     }
@@ -93,11 +120,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     switch (type) {
       case 'low':
       case 'out':
+      case 'disaster_alert':
+      case 'sync_conflict':
         return kRed;
       case 'available':
         return kGreen;
       case 'expiry':
         return const Color(0xFFF5AD99);
+      case 'forecast':
+        return const Color(0xFFFF5F15);
+      case 'waste':
+        return const Color(0xFFE5A13A);
       default:
         return kNavy;
     }
@@ -115,12 +148,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         onRefresh: () => _load(showSpinner: false),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 120),
+          children: [
+            const SizedBox(height: 120),
             Center(
               child: Text(
-                'No notifications',
-                style: TextStyle(fontSize: 16, color: Colors.black54),
+                tr('notifications.empty'),
+                style: const TextStyle(fontSize: 16, color: Colors.black54),
               ),
             ),
           ],
@@ -196,6 +229,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             color: Colors.black87,
                           ),
                         ),
+                        if (item.type == 'disaster_alert' && !disasterMode)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: FilledButton.icon(
+                              key: ValueKey('turn-on-disaster-${item.id}'),
+                              onPressed: _turnOnDisasterMode,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: kRed,
+                              ),
+                              icon: const Icon(Icons.warning_amber_rounded),
+                              label: Text(tr('typhoon.turnOn')),
+                            ),
+                          ),
                         const SizedBox(height: 8),
                         Text(
                           formatTimestamp(item.createdAt),
@@ -223,13 +269,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       appBar: AppBar(
         backgroundColor: kNavy,
         foregroundColor: Colors.white,
-        title: const Text('Notifications'),
+        title: Text(tr('notifications.title')),
         centerTitle: true,
         actions: [
           if (notifications.isNotEmpty)
             TextButton(
               onPressed: _clearAll,
-              child: const Text('Clear', style: TextStyle(color: Colors.white)),
+              child: Text(
+                tr('notifications.clear'),
+                style: const TextStyle(color: Colors.white),
+              ),
             ),
         ],
       ),
