@@ -1,0 +1,10 @@
+{
+  "endpoint": "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH",
+  "years": [
+    2012,
+    2025
+  ],
+  "rows": 1367,
+  "philippine_storms_with_zones": 83,
+  "fetched_utc": "2026-12-09T12:28:06Z"
+}

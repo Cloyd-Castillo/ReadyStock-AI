@@ -38,9 +38,156 @@ history. This branch adds:
 - **Load Demo Data.** In Settings. It fills the app with 90 days of sample data for a
   demo.
 
-`analysis/` has a Jupyter notebook that analyzes synthetic usage data. It covers usage
-trends, the forecast, outliers, and a BFS vs UCS comparison for the ration planner.
-See `analysis/README.md`.
+`analysis/` has two Jupyter notebooks. One analyzes 14 years of real typhoon data from
+the GDACS API. The other checks the app's algorithms and thresholds on synthetic usage
+data. See [Data science](#data-science-real-typhoon-data-from-the-gdacs-api) below and
+`analysis/README.md`.
+
+## AI: algorithms and how they are integrated
+
+This branch is a fork of the 3rd-year ReadyStock app. It adds AI algorithms to the
+existing app instead of building a new one. Every algorithm is written in plain Dart
+with no packages. It runs on the phone and works offline, and each one has unit tests.
+
+| Algorithm | Question it answers | Code | Where it shows in the app | Tests |
+|---|---|---|---|---|
+| **Linear regression** (ordinary least squares), with a **moving average** fallback | How many units of this item does the household use per day, so how many days are left? | [`lib/data/forecast.dart`](lib/data/forecast.dart), [`lib/data/insights.dart`](lib/data/insights.dart) | Item details ("days left"), "likely to run out soon" and "likely to expire before you use it" alerts, Readiness screen | [`test/forecast_test.dart`](test/forecast_test.dart), [`test/insights_test.dart`](test/insights_test.dart) |
+| **Uniform-cost search** (compared with breadth-first search) | Relief is H days away. What daily water and food rations last until then with the least hardship? | [`lib/data/ration_planner.dart`](lib/data/ration_planner.dart) | Settings > Disaster Mode > ration plan | [`test/ration_planner_test.dart`](test/ration_planner_test.dart) |
+| **Z-score anomaly detection** | Is this add or deduct amount a typing slip? | [`lib/data/insights.dart`](lib/data/insights.dart) (`zScore`, `isUnusualAmount`) | "Are you sure?" prompt on Add / Deduct Stock | [`test/insights_test.dart`](test/insights_test.dart) |
+
+`lib/data/store.dart` connects them to the app's data (`forecastDailyUsage`,
+`isUnusualAmount`, `planRations`). The screens read the results through
+`ApiService.instance`. [`test/analysis_crosscheck_test.dart`](test/analysis_crosscheck_test.dart)
+recomputes the notebook's numbers with the app's Dart code, so `flutter test` fails if
+the Python analysis and the app disagree.
+
+### 1. Usage forecast: linear regression
+
+**Idea.** The app learns each item's usage rate from its own history. For the last 30
+days it builds the *cumulative* units used per day, `c(t)`, and fits a straight line
+`c(t) = b0 + b1·t` by ordinary least squares:
+
+    b1 = Σ (t − t̄)(c − c̄) / Σ (t − t̄)²        b0 = c̄ − b1·t̄
+
+The slope `b1` is the learned rate in units per day. The forecast is then
+`days left = quantity / rate`.
+
+**Fallback.** With fewer than 10 days of use in the window, the line is not trusted.
+The app then uses a 7-day **moving average**, `rate = units used in the last k days / k`,
+taken over fewer days for a new item.
+
+**What the forecast drives** (`lib/data/insights.dart`):
+
+- "Running out soon": days left < 3.
+- Waste risk: `W = max(0, q − rate·E)`, the units likely to expire unused, where `E` is
+  the days to expiry.
+- Readiness score: `S = 100 · Σ w·min(1, q/R) / Σ w`, where `R = n·u·T` is the units a
+  household of `n` needs for `T` days at `u` per person per day. Weights `w` are
+  Essential 3, Important 2, Others 1. A warning shows below 70.
+
+<img src="analysis/output/fig2_rice_regression.png" width="520" alt="Regression line fitted to cumulative rice usage">
+
+**Results** (`analysis/readystock_analysis.ipynb`, section 5). The test is a rolling
+evaluation over 8 test weeks. Each model learns from the days before a cutoff and
+predicts the units used over the next 7 days. The score is the mean absolute error
+(MAE), in units:
+
+| Test week | Moving average | Regression | Regression better in |
+|---|---|---|---|
+| Normal (61 item-weeks) | 3.29 | **2.76** | 61% |
+| Typhoon week (18 item-weeks) | 3.42 | **2.98** | 72% |
+
+### 2. Ration planner: uniform-cost search
+
+Disaster Mode asks how many days until help arrives, `H`. The app treats the ration plan
+as a search problem:
+
+| Part | Definition |
+|---|---|
+| State | `(d, Lw, Lf)`: day, and the water and food rations given so far, in quarter rations |
+| Initial state | `(0, 0, 0)` |
+| Actions | Each day, a level for water and for food: 100%, 75% or 50% |
+| Constraint | Every item must last: `q − n·u·L/4 ≥ 0` (impossible moves are removed) |
+| Goal | `d = H` |
+| Step cost | `3·(1 − water level) + 2·(1 − food level)`: cutting water counts more |
+
+**Uniform-cost search** (Dijkstra's algorithm on this state graph) expands the cheapest
+path first, so the first goal it removes from the priority queue is the plan with the
+least hardship. If no plan reaches day `H`, the app lists the items to restock.
+
+**Results** (notebook section 10, demo household of 5). BFS finds *a* plan, but which
+plan depends on the order it tries actions in. UCS always returns the cheapest plan:
+
+| Relief in | UCS cost | UCS nodes expanded | BFS cost (100% first) | BFS cost (50% first) |
+|---|---|---|---|---|
+| 3 days | **0.0** | 3 | 0.0 | 7.5 |
+| 4 days | **3.0** | 45 | 3.0 | 10.0 |
+| 5 days | **6.0** | 98 | 6.0 | 12.5 |
+| 6 days | **9.0** | 142 | 9.0 | 15.0 |
+| 7 days | no plan | 175 | no plan | no plan |
+
+### 3. Unusual amount check: z-score
+
+Each new add or deduct amount `x` is compared with that item's past amounts:
+`z = (x − mean) / sd`. With at least 5 past amounts, the app asks for confirmation when
+`|z| > 3`.
+
+**Results** (notebook section 6d). The threshold was chosen from the data:
+
+| Threshold | False alarms on normal amounts | Planted 10× slips caught | 5× slips caught |
+|---|---|---|---|
+| \|z\| > 2 | 9.5% | 3 of 3 | 93% |
+| **\|z\| > 3 (app)** | **3.2%** | **3 of 3** | **89%** |
+
+At 2, the app would question about 1 in 10 normal entries. At 3, it questions about 1 in
+30 and still catches the large typing slips.
+
+The forecast and z-score results come from synthetic data: a household of 5 over 90
+days with a typhoon week, from `analysis/make_sample_data.py`. They show that the method
+works, and should be checked again on real household data.
+
+## Data science: real typhoon data from the GDACS API
+
+[`analysis/gdacs_typhoon_analysis.ipynb`](analysis/gdacs_typhoon_analysis.ipynb) uses
+the same public API as the app's typhoon alerts: GDACS, the UN and European Commission
+disaster alert system. It is free and needs no key.
+[`analysis/fetch_gdacs.py`](analysis/fetch_gdacs.py) downloads every tropical cyclone
+from 2012 to 2025 (1,358 storms) and the wind zones of the 83 storms that affected the
+Philippines. Change `eventlist` to reuse it for earthquakes, floods or volcanoes.
+
+The workflow is: ask, get the data (API), explore, clean, analyze, findings,
+limitations, references. Findings:
+
+| Question | Finding | What it means for ReadyStock |
+|---|---|---|
+| Storms per year | 5.9 a year affect the Philippines (2 to 10) | Keep supplies all year |
+| Months | 83% start from July to December; peak in Oct, Nov, Sep | Remind users to restock before July and September |
+| Duration | Median 6 days; 89% last longer than the app's 3-day default | Suggest a 5 to 7 day readiness target |
+| Back-to-back storms | 24% start within a week of the previous storm | Often no time to restock, which supports the shopping list and ration plan |
+| Regions | Cagayan Valley, Cordillera and Ilocos are hit most (about 2.4 a year); most of Mindanao 2 to 4 times in 14 years | A region-based readiness target |
+| Alerts | About 3.9 nationwide Orange/Red alerts a year | Alert count is low; the 500 km rule is still needed for Green-alert storms |
+
+<img src="analysis/output/gdacs_fig2_months.png" width="420" alt="Start month of storms affecting the Philippines"> <img src="analysis/output/gdacs_fig4_region_exposure.png" width="420" alt="Typhoon exposure by region">
+
+The notebook lists its limitations: GDACS's "affected" list, peak and not landfall
+wind, region centres as points, and only 14 years of data.
+
+## References
+
+- GDACS. (n.d.). *GDACS API* [Data set and documentation]. United Nations and European Commission Joint Research Centre. https://www.gdacs.org/gdacsapi/swagger/index.html
+- PAGASA. (n.d.). *About tropical cyclone* and *Tropical cyclone information*. https://www.pagasa.dost.gov.ph/information/about-tropical-cyclone, https://www.pagasa.dost.gov.ph/climate/tropical-cyclone-information
+- FEMA. (n.d.). *Build a kit*. Ready.gov. https://www.ready.gov/kit
+- Russell, S., & Norvig, P. (2020). *Artificial intelligence: A modern approach* (4th ed.). Pearson. (search problems, BFS, uniform-cost search)
+- Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. *Numerische Mathematik, 1*, 269–271. https://doi.org/10.1007/BF01386390
+- Hyndman, R. J., & Athanasopoulos, G. (2021). *Forecasting: Principles and practice* (3rd ed.). OTexts. https://otexts.com/fpp3/ (moving averages, MAE)
+- Montgomery, D. C., Peck, E. A., & Vining, G. G. (2012). *Introduction to linear regression analysis* (5th ed.). Wiley.
+- Iglewicz, B., & Hoaglin, D. C. (1993). *How to detect and handle outliers*. ASQC Quality Press.
+- Sinnott, R. W. (1984). Virtues of the haversine. *Sky and Telescope, 68*(2), 159. (distance from a storm to a region)
+- Shimrat, M. (1962). Algorithm 112: Position of point relative to polygon. *Communications of the ACM, 5*(8), 434. https://doi.org/10.1145/368637.368653
+- Wickham, H. (2014). Tidy data. *Journal of Statistical Software, 59*(10). https://doi.org/10.18637/jss.v059.i10
+- McKinney, W. (2010). Data structures for statistical computing in Python. *Proc. 9th Python in Science Conference*, 56–61. https://doi.org/10.25080/Majora-92bf1922-00a
+- Harris, C. R., et al. (2020). Array programming with NumPy. *Nature, 585*, 357–362. https://doi.org/10.1038/s41586-020-2649-2
+- Hunter, J. D. (2007). Matplotlib: A 2D graphics environment. *Computing in Science & Engineering, 9*(3), 90–95. https://doi.org/10.1109/MCSE.2007.55
 
 ## Screenshots
 

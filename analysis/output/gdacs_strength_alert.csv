@@ -1,0 +1,7 @@
+category,Green,Orange,Red,total
+Tropical Depression,2,0,0,2
+Tropical Storm,6,2,0,8
+Severe Tropical Storm,7,4,0,11
+Typhoon,11,8,2,21
+Super Typhoon,3,3,35,41
+total,29,17,37,83
