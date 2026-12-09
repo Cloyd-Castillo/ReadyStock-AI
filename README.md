@@ -61,6 +61,13 @@ With the demo data loaded:
     flutter pub get
     flutter run                 # pick your emulator or a USB-connected phone
 
+## Download
+
+Get the ready-made APK from the
+[v1.0.0 release](https://github.com/fettiwaa/ReadyStock/releases/tag/v1.0.0)
+(`ReadyStock-v1.0.0.apk`). Open it on the phone and allow "install from unknown
+sources" when asked. It is a demo build signed with a debug key.
+
 ## Build an APK to install on any Android phone
 
     flutter build apk --release
