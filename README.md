@@ -54,7 +54,7 @@ With the demo data loaded:
 
 | Item details | Readiness | Ration plan | Notifications |
 |---|---|---|---|
-| <img src="tool/screenshots/03_item_rice.png" width="200"> | <img src="tool/screenshots/06_readiness.png" width="200"> | <img src="tool/screenshots/07_relief_plan.png" width="200"> | <img src="tool/screenshots/08_notifications.png" width="200"> |
+| <img src="screenshots/03_item_rice.png" width="200"> | <img src="screenshots/06_readiness.png" width="200"> | <img src="screenshots/07_relief_plan.png" width="200"> | <img src="screenshots/08_notifications.png" width="200"> |
 
 ## Run
 
