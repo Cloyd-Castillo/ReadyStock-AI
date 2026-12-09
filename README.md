@@ -7,7 +7,9 @@ Family Sync, which uses a small server on a laptop (see below).
 ## Features
 
 The original app tracks supplies, stock changes, low/out-of-stock alerts and usage
-history. This branch adds:
+history. This branch adds the following.
+
+### AI and data science (the AI/DS final project)
 
 - **Days-left forecast.** It estimates how many days each item will last from its usage
   history. The estimate shows on the item's details and drives the "likely to run out
@@ -29,12 +31,6 @@ history. This branch adds:
 - **Typhoon alerts.** Choose your region in Settings. The app checks the GDACS feed at
   most once an hour (it needs internet) and notifies you about storms near you. Always
   follow PAGASA advisories as well.
-- **English and Filipino.** Go to Settings > Language. The whole app switches right
-  away.
-- **Tutorial and Help & Guide.** A first-run tutorial walks through the app. Settings >
-  Help & Guide has searchable guides, common problems, and a way to replay the tutorial.
-- **Family Sync (optional).** Members of a household share one inventory through a
-  server on the same Wi-Fi. Setup is below.
 - **Load Demo Data.** In Settings. It fills the app with 90 days of sample data for a
   demo.
 
@@ -42,6 +38,15 @@ history. This branch adds:
 the GDACS API. The other checks the app's algorithms and thresholds on synthetic usage
 data. See [Data science](#data-science-real-typhoon-data-from-the-gdacs-api) below and
 `analysis/README.md`.
+
+### Extra features (not part of the AI/DS deliverables)
+
+- **English and Filipino.** Go to Settings > Language. The whole app switches right
+  away.
+- **Tutorial and Help & Guide.** A first-run tutorial walks through the app. Settings >
+  Help & Guide has searchable guides, common problems, and a way to replay the tutorial.
+- **Family Sync (optional).** Members of a household share one inventory through a
+  server on the same Wi-Fi. Setup is below.
 
 ## AI: algorithms and how they are integrated
 
@@ -211,7 +216,7 @@ With the demo data loaded:
 ## Download
 
 Get the ready-made APK from the
-[v1.0.0 release](https://github.com/fettiwaa/ReadyStock/releases/tag/v1.0.0)
+[v1.0.0 release](https://github.com/fettiwaa/ReadyStock-DS/releases/tag/v1.0.0)
 (`ReadyStock-v1.0.0.apk`). Open it on the phone and allow "install from unknown
 sources" when asked. It is a demo build signed with a debug key.
 
