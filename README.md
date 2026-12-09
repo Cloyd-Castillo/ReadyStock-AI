@@ -152,7 +152,7 @@ works, and should be checked again on real household data.
 the same public API as the app's typhoon alerts: GDACS, the UN and European Commission
 disaster alert system. It is free and needs no key.
 [`analysis/fetch_gdacs.py`](analysis/fetch_gdacs.py) downloads every tropical cyclone
-from 2012 to 2025 (1,358 storms) and the wind zones of the 83 storms that affected the
+from 2012 to 2025 (1,357 storms) and the wind zones of the 83 storms that affected the
 Philippines. Change `eventlist` to reuse it for earthquakes, floods or volcanoes.
 
 The workflow is: ask, get the data (API), explore, clean, analyze, findings,
