@@ -41,7 +41,7 @@ All three are written **from scratch in plain Dart** (no ML, statistics or searc
 | Course | CS 4102 |
 | Partner project | ReadyStock by **Team Druzhna** (3rd Year, CS 3104): Aguilar, Azelle Ann; Cobales, Jade Ann; Vinluan, Joshua Philip; Fabellar, Frances Iroll. [heeyzelnut/ReadyStock](https://github.com/heeyzelnut/ReadyStock) |
 | Data Science Final Project | [fettiwaa/ReadyStock-DS](https://github.com/fettiwaa/ReadyStock-DS) |
-| Video | [Video presentation link: to follow] |
+| Video | [Watch the video presentation](https://drive.google.com/file/d/1Ht_wzIhCpm-F46ZvmPpNt7-k_ksyf8lK/view?usp=sharing) |
 
 ## 2. Problem and motivation
 
