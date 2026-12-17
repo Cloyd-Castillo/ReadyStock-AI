@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo/readystock_logo.png" alt="ReadyStock logo" width="360"></p>
+
 # ReadyStock AI
 
 > **AI Final Project:** integrating Artificial Intelligence algorithms into **ReadyStock**, a household emergency-supply tracker (3rd-year Application Development final project, Flutter, fully offline).
