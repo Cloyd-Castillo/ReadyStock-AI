@@ -1,0 +1,19 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="620" height="160" viewBox="0 0 620 160">
+  <!-- Icon: supply crate with a green "ready" check -->
+  <g transform="translate(16,16)">
+    <rect x="0" y="0" width="128" height="128" rx="30" fill="#122F50"/>
+    <!-- crate -->
+    <path d="M30 50 L64 34 L98 50 L64 66 Z" fill="#D2EEF5"/>
+    <path d="M30 50 L64 66 L64 104 L30 88 Z" fill="#FFFFFF"/>
+    <path d="M98 50 L64 66 L64 104 L98 88 Z" fill="#EAF5FA" opacity="0.85"/>
+    <path d="M47 42 L81 58 L81 70" stroke="#122F50" stroke-width="4" fill="none" stroke-linejoin="round" opacity="0.35"/>
+    <!-- check badge -->
+    <circle cx="98" cy="96" r="22" fill="#27B987" stroke="#122F50" stroke-width="5"/>
+    <path d="M87 96 L95 104 L109 89" stroke="#FFFFFF" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="172" y="106" font-family="Segoe UI, Arial, sans-serif" font-size="76" font-weight="800" letter-spacing="-1.5">
+    <tspan fill="#122F50">Ready</tspan><tspan fill="#27B987">Stock</tspan>
+  </text>
+</svg>
+

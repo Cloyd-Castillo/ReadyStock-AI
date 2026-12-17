@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo/readystock_logo.png" alt="ReadyStock logo" width="360"></p>
+
 # ReadyStock: app documentation
 
 ReadyStock is a Flutter app for tracking a household's emergency supplies. Everything
